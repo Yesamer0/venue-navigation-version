@@ -11,6 +11,8 @@ const dateFormat = new Intl.DateTimeFormat('tr-TR', {
 
 export default function NotificationsScreen({ navigation, nearby }) {
   const [likes, setLikes] = useState([]);
+  const [eventDecisions, setEventDecisions] = useState([]);
+  const [decisionError, setDecisionError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [openError, setOpenError] = useState('');
@@ -25,11 +27,19 @@ export default function NotificationsScreen({ navigation, nearby }) {
       if (busy) return;
       busy = true;
       try {
-        const { data, error } = await supabase.rpc('list_venue_like_notifications');
-        if (error) throw error;
-        if (active) { setLikes(data || []); setLoadError(false); }
+        const [likesResult, decisionsResult] = await Promise.allSettled([
+          supabase.rpc('list_venue_like_notifications'),
+          supabase.rpc('list_venue_event_decision_notifications'),
+        ]);
+        if (!active) return;
+        const likeFailed = likesResult.status === 'rejected' || !!likesResult.value.error;
+        const decisionFailed = decisionsResult.status === 'rejected' || !!decisionsResult.value.error;
+        setLoadError(likeFailed);
+        setDecisionError(decisionFailed);
+        if (!likeFailed) setLikes(likesResult.value.data || []);
+        if (!decisionFailed) setEventDecisions(decisionsResult.value.data || []);
       } catch {
-        if (active) setLoadError(true);
+        if (active) { setLoadError(true); setDecisionError(true); }
       } finally {
         busy = false;
         if (active) setLoading(false);
@@ -84,8 +94,22 @@ export default function NotificationsScreen({ navigation, nearby }) {
     {!!nearby.error && <Text accessibilityRole="alert" style={styles.error}>{nearby.error}</Text>}
     {!!openError && <Text accessibilityRole="alert" style={styles.error}>{openError}</Text>}
 
-    <Text style={styles.heading} accessibilityRole="header">Fotoğraf beğenileri</Text>
+    <Text style={styles.heading} accessibilityRole="header">Etkinlik başvuruları</Text>
     {loading && <ActivityIndicator color={palette.accent} />}
+    {decisionError && <TouchableOpacity accessibilityRole="button" onPress={() => setRetry(value => value + 1)}>
+      <Text style={styles.error}>Başvuru bildirimleri yüklenemedi. Tekrar dene.</Text>
+    </TouchableOpacity>}
+    {!loading && !decisionError && eventDecisions.length === 0 &&
+      <Text style={styles.detail}>Henüz sonuçlanan başvuru yok.</Text>}
+    {eventDecisions.map(item => <TouchableOpacity key={item.id} style={styles.row}
+      accessibilityRole="button" onPress={() => openNearby(item)}>
+      <View style={styles.copy}>
+        <Text style={styles.itemTitle}>{item.title} · {item.status === 'approved' ? 'Başvurun onaylandı' : 'Başvurun reddedildi'}</Text>
+        <Text style={styles.detail}>{dateFormat.format(new Date(item.created_at))}</Text>
+      </View>
+    </TouchableOpacity>)}
+
+    <Text style={styles.heading} accessibilityRole="header">Fotoğraf beğenileri</Text>
     {loadError && <TouchableOpacity accessibilityRole="button" onPress={() => setRetry(value => value + 1)}>
       <Text style={styles.error}>Beğeniler yüklenemedi. Tekrar dene.</Text>
     </TouchableOpacity>}
