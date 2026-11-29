@@ -1270,7 +1270,7 @@ const taggedPhotos = venuePhotos.filter(
         {isOwner && <MenuPhotoImport key={`menu-import-${item.id}`} venueId={item.id} canManage onImported={fetchMenuItems} />}
       </View>
       <View style={{ paddingHorizontal: 16 }} onLayout={openEventId ? revealEvent('section') : undefined}>
-        <VenueEvents venueId={item.id} isOwner={isOwner} onRestrictedAction={onRestrictedAction} featuredEvent={openEventId} onFeaturedLayout={openEventId ? revealEvent('card') : undefined} />
+        <VenueEvents venueId={item.id} isOwner={isOwner} onRestrictedAction={guest ? onRestrictedAction : undefined} featuredEvent={openEventId} onFeaturedLayout={openEventId ? revealEvent('card') : undefined} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingBottom: 16 }}>
         {[['menu', 'Menü'], ['accountphotos', 'Fotoğraflar'], ['photos', 'Ziyaretçiler'], ['reviews', 'Yorumlar']].map(([key, label]) => (

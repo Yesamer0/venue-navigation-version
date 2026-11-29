@@ -47,8 +47,21 @@ export default function DiscoverCampaigns({ navigation }) {
     setOpenError('');
     try {
       const { data, error } = await supabase.from('venues').select('*').eq('id', venueId).is('closed_at', null).maybeSingle();
-      if (error || !data) throw new Error('Mekân açılamadı.');
-      if (navigation.isFocused()) navigation.navigate('Details', eventId ? { item: data, openEventId: eventId } : { item: data, openCampaign: true });
+      if (error) throw error;
+      let item = data;
+      let publicDemo = false;
+      if (!item && eventId) {
+        const { data: demo, error: demoError } = await supabase.rpc('get_public_demo_cafe');
+        if (demoError) throw demoError;
+        if (demo && String(demo.id) === String(venueId)) {
+          item = demo;
+          publicDemo = true;
+        }
+      }
+      if (!item) throw new Error('Mekân açılamadı.');
+      if (navigation.isFocused()) navigation.navigate('Details', eventId
+        ? { item, openEventId: eventId, publicDemo }
+        : { item, openCampaign: true });
     } catch {
       if (navigation.isFocused()) setOpenError('Mekân açılamadı. Yeniden dokunup deneyebilirsin.');
     } finally {
