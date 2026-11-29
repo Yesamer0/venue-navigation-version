@@ -312,22 +312,12 @@ const removePresence = async (userId) => {
   setIsSending(true);
 
   try {
-    // Save the message and get its ID
-    const { data: savedMessage, error } = await supabase
-      .from('messages')
-      .insert([
-        {
-          venue_id: item.id,
-          user_id: currentUser.id,
-          display_name: sendAnonymous
-            ? anonName
-            : currentUser.username,
-          is_anonymous: sendAnonymous,
-          message: text,
-        },
-      ])
-      .select('id')
-      .single();
+    const { data: messageId, error } = await supabase.rpc('send_venue_chat_message', {
+      p_venue_id: String(item.id),
+      p_message: text,
+      p_is_anonymous: sendAnonymous,
+      p_alias: sendAnonymous ? anonName : null,
+    });
 
     if (error) {
       alert('Mesaj Hatası: ' + error.message);
@@ -344,7 +334,7 @@ const removePresence = async (userId) => {
           'notify-venue-message',
           {
             body: {
-              message_id: savedMessage.id,
+              message_id: messageId,
             },
           }
         );
@@ -538,6 +528,7 @@ const removePresence = async (userId) => {
             accessibilityLabel="Mesaj"
             placeholder="Mesajını yaz…"
             value={messageText}
+          maxLength={4000}
             onChangeText={setMessageText}
             multiline
           />
