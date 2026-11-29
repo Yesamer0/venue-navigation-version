@@ -20,6 +20,7 @@ import { useAuth } from './AuthProvider';
 import { styles } from './styles';
 import { useFocusEffect } from '@react-navigation/native';
 import VenueMoments from './VenueMoments';
+import ProfileLink from './ProfileLink';
 import MomentFeed from './MomentFeed';
 import MenuPhotoImport from './MenuPhotoImport';
 import VenueAccountPhotos from './VenueAccountPhotos';
@@ -80,6 +81,7 @@ export default function DetailsScreen({ route, navigation, guest = false }) {
     else showNotice('Deneme Kafesi', 'Bu işlem deneme kafesinin işletme hesabına açıktır.');
   };
   const onRestrictedAction = readOnly ? () => showAccountNotice() : undefined;
+  const openProfile = onRestrictedAction || (userId => navigation.push('PublicProfile', { userId }));
   const openChat = () => {
     if (readOnly) {
       showAccountNotice('Sohbete katılmak için giriş yapmalısın.');
@@ -1291,7 +1293,7 @@ const taggedPhotos = venuePhotos.filter(
       {activeMainTab === 'photos' ? null : (activeMainTab === 'menu' || activeMainTab === 'accountphotos') ? (
         <ScrollView ref={accountPager} scrollEnabled={activeMainTab === 'menu'} keyboardShouldPersistTaps="handled" horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: activeMainTab === 'accountphotos' ? pageWidth : 0, y: 0 }} onMomentumScrollEnd={event => setActiveMainTab(Math.round(event.nativeEvent.contentOffset.x / pageWidth) === 0 ? 'menu' : 'accountphotos')}>
         {menuContent}
-        <View style={{ width: pageWidth }}><VenueAccountPhotos venue={item} isOwner={isOwner} active={activeMainTab === 'accountphotos'} legacyPhotos={officialPhotos} onDeleteLegacy={handleDeletePhoto} />
+        <View style={{ width: pageWidth }}><VenueAccountPhotos venue={item} onOpenProfile={openProfile} isOwner={isOwner} active={activeMainTab === 'accountphotos'} legacyPhotos={officialPhotos} onDeleteLegacy={handleDeletePhoto} />
           {activeMainTab === 'accountphotos' && (
             <VenueMoments venue={item} isCheckedIn={isCheckedIn} navigation={navigation} canPublish={!isVenueAccount} showFeed feedLayout="gallery" onRestrictedAction={onRestrictedAction} onShowPhotos={() => setActiveMainTab('accountphotos')} />
           )}
@@ -1348,7 +1350,8 @@ const taggedPhotos = venuePhotos.filter(
                   style={{ backgroundColor: '#FAFAFA', borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: '#EEEEEE' }}
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-                    <Text style={{ fontWeight: 'bold', color: '#333' }}>{review.user_name || 'Gezgin'}</Text>
+                    <ProfileLink userId={review.user_id} label={review.user_name || 'Gezgin'}
+                      onOpen={openProfile} style={{ fontWeight: 'bold', color: '#9B1B4D' }} />
                     <Text style={{ color: '#FFD700' }}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</Text>
                   </View>
                   {review.comment ? <Text style={{ color: '#555', fontSize: 14 }}>{review.comment}</Text> : null}

@@ -1,9 +1,10 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import ProfileLink from './ProfileLink';
 import { supabase } from './supabase';
 
-export default function MomentComments({ momentId, onRestrictedAction }) {
+export default function MomentComments({ momentId, onRestrictedAction, onOpenProfile }) {
   const [open, setOpen] = useState(false);
   const [comments, setComments] = useState([]);
   const [text, setText] = useState('');
@@ -78,7 +79,8 @@ export default function MomentComments({ momentId, onRestrictedAction }) {
       <TouchableOpacity accessibilityRole="button" disabled={loading} onPress={() => load()}><Text style={{ color: '#9B1B4D', paddingVertical: 8 }}>Yorumları yenile</Text></TouchableOpacity>
       {!loading && !comments.length && !error && <Text style={{ color: '#777', paddingVertical: 10 }}>Henüz yorum yok. İlk yorumu sen yaz.</Text>}
       {comments.map(comment => <View key={comment.id} style={{ backgroundColor: '#FFF8FB', padding: 12, borderRadius: 12, marginBottom: 8 }}>
-        <Text style={{ color: '#9B1B4D', fontWeight: '700' }}>@{comment.username}</Text>
+        <ProfileLink userId={comment.user_id} label={`@${comment.username}`} onOpen={onOpenProfile}
+          style={{ color: '#9B1B4D', fontWeight: '700' }} />
         <Text style={{ color: '#333', lineHeight: 21, marginTop: 6 }}>{comment.body}</Text>
         {!onRestrictedAction && comment.is_mine && <TouchableOpacity accessibilityRole="button" onPress={() => remove(comment)}><Text style={{ color: '#777', paddingTop: 10 }}>Yorumumu sil</Text></TouchableOpacity>}
       </View>)}

@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from './supabase';
+import ProfileLink from './ProfileLink';
 import MomentComments from './MomentComments';
 import { friendlyError, PAGE_SIZE, PHOTO_BUCKET, photoUrl } from './momentApi';
 
@@ -94,11 +95,16 @@ export default function MomentFeed({ venueId = null, userId = null, navigation, 
     finally { busy.current.delete(post.id); }
   };
 
+  const openProfile = onRestrictedAction || (authorId => {
+    if (authorId === userId) return;
+    setOpenedId(null);
+    navigation.push('PublicProfile', { userId: authorId });
+  });
   const renderPost = post => <View key={post.id} style={[s.card, post.kind === 'account' && s.ownerCard]}>
       <View style={s.row}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${post.username} profilini aç`} onPress={onRestrictedAction || (() => { setOpenedId(null); navigation.navigate('PublicProfile', { userId: post.user_id }); })}>
-          <Text style={[s.username, post.kind === 'account' && { color: '#2563EB' }]}>{post.kind === 'account' ? 'Mekân sahibi' : `@${post.username || 'Gezgin'}`}</Text>
-        </TouchableOpacity>
+        <ProfileLink userId={post.user_id === userId ? null : post.user_id}
+          label={post.kind === 'account' ? 'Mekân sahibi' : `@${post.username || 'Gezgin'}`}
+          onOpen={openProfile} style={[s.username, post.kind === 'account' && { color: '#2563EB' }]} />
         <Text style={s.date}>{new Date(post.created_at).toLocaleDateString('tr-TR')}</Text>
       </View>
       <TouchableOpacity onPress={() => { if (post.kind !== 'account') { setOpenedId(null); navigation.navigate('MomentPhoto', { path: post.storage_path }); } }} accessibilityRole="button" accessibilityLabel="Fotoğrafı büyüt">
@@ -115,7 +121,7 @@ export default function MomentFeed({ venueId = null, userId = null, navigation, 
           { text: 'Vazgeç', style: 'cancel' }, { text: 'Sil', style: 'destructive', onPress: () => remove(post) },
         ])}><Text style={s.muted}>Fotoğrafımı sil</Text></TouchableOpacity> : null}
       </View>
-      <MomentComments momentId={post.id} onRestrictedAction={onRestrictedAction} />
+      <MomentComments momentId={post.id} onRestrictedAction={onRestrictedAction} onOpenProfile={openProfile} />
       </>}
     </View>;
 

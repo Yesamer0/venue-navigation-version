@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import * as Location from 'expo-location';
 import { supabase } from './supabase';
+import ProfileLink from './ProfileLink';
 import { palette } from './theme';
 
 const PROXIMITY_METERS = 100;
@@ -65,7 +66,7 @@ export default function VenueChatScreen({ route, navigation }) {
   const [isSending, setIsSending] = useState(false);
 
   const flatListRef = useRef(null);
-  const channelRef = useRef(null);
+  const messageRequest = useRef(0);
   const heartbeatRef = useRef(null);
   const locationWatcherRef = useRef(null);
   const isCheckingOutRef = useRef(false);
@@ -73,12 +74,6 @@ export default function VenueChatScreen({ route, navigation }) {
   useEffect(() => {
     init();
     return () => {
-  // Stop Supabase Realtime subscription
-  if (channelRef.current) {
-    supabase.removeChannel(channelRef.current);
-    channelRef.current = null;
-  }
-
   // Stop heartbeat timer
   if (heartbeatRef.current) {
     clearInterval(heartbeatRef.current);
@@ -186,12 +181,6 @@ const removePresence = async (userId) => {
           // Close chat access
           setIsNearVenue(false);
 
-          // Stop Realtime subscription
-          if (channelRef.current) {
-            supabase.removeChannel(channelRef.current);
-            channelRef.current = null;
-          }
-
           // Stop presence heartbeat
           if (heartbeatRef.current) {
             clearInterval(heartbeatRef.current);
@@ -224,10 +213,8 @@ const removePresence = async (userId) => {
 
     // ⚠️ TEST MODU: konum kontrolünü tamamen atla
     if (DEV_SKIP_LOCATION_CHECK) {
-      setIsNearVenue(true);
-      fetchMessages();
-      subscribeToMessages();
       await markPresence(user || currentUser);
+      setIsNearVenue(true);
       heartbeatRef.current = setInterval(() => {
         markPresence(user || currentUser);
       }, HEARTBEAT_MS);
@@ -260,14 +247,12 @@ const removePresence = async (userId) => {
       setDistance(Math.round(dist));
 
       if (dist <= PROXIMITY_METERS) {
-        setIsNearVenue(true);
-        fetchMessages();
-        subscribeToMessages();
         await startLocationTracking(user?.id);
 
         // Konum doğrulandı: "buradayım" kaydını oluştur ve
         // sohbet açık kaldığı sürece her 5 dakikada bir tazele.
         await markPresence(user || currentUser);
+        setIsNearVenue(true);
         heartbeatRef.current = setInterval(() => {
           markPresence(user || currentUser);
         }, HEARTBEAT_MS);
@@ -281,69 +266,35 @@ const removePresence = async (userId) => {
     }
   };
 
-  const fetchMessages = async () => {
-    setLoadingMessages(true);
-    setMessageLoadFailed(false);
+  const fetchMessages = async (showLoading = true) => {
+    const request = ++messageRequest.current;
+    if (showLoading) setLoadingMessages(true);
     try {
-      const cutoff = new Date(Date.now() - HISTORY_HOURS * 60 * 60 * 1000).toISOString();
-
-      const { data, error } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('venue_id', item.id)
-        .gte('created_at', cutoff)
-        .order('created_at', { ascending: true });
-
-      if (error) {
-        setMessageLoadFailed(true);
-        console.log('Mesaj çekme hatası:', error);
-      } else {
-        setMessages(data || []);
-      }
+      const { data, error } = await supabase.rpc('list_venue_chat_messages', {
+        p_venue_id: String(item.id),
+      });
+      if (error) throw error;
+      if (request !== messageRequest.current) return;
+      setMessages(data || []);
+      setMessageLoadFailed(false);
     } catch {
-      setMessageLoadFailed(true);
+      if (request === messageRequest.current) setMessageLoadFailed(true);
     } finally {
-      setLoadingMessages(false);
+      if (request === messageRequest.current) setLoadingMessages(false);
     }
   };
 
-  const subscribeToMessages = () => {
-  // Prevent multiple Realtime subscriptions
-  if (channelRef.current) return;
+  useEffect(() => {
+    if (!isNearVenue || !currentUser?.id) return;
+    fetchMessages();
+    const timer = setInterval(() => fetchMessages(false), 4000);
+    return () => {
+      clearInterval(timer);
+      messageRequest.current++;
+    };
+  }, [isNearVenue, currentUser?.id, item.id]);
 
-  const channel = supabase
-    .channel(`venue-chat-${item.id}`)
-    .on(
-      'postgres_changes',
-      {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'messages',
-        filter: `venue_id=eq.${item.id}`,
-      },
-      (payload) => {
-        setMessages((prev) => {
-          // Check whether the message already exists
-          const alreadyExists = prev.some(
-            (msg) => msg.id === payload.new.id
-          );
-
-          if (alreadyExists) {
-            return prev;
-          }
-
-          // Add the new message
-          return [...prev, payload.new];
-        });
-      }
-    )
-    .subscribe();
-
-  channelRef.current = channel;
-};
-
-  
-const handleSend = async () => {
+  const handleSend = async () => {
   const text = messageText.trim();
 
   if (!text || isSending) return;
@@ -384,6 +335,7 @@ const handleSend = async () => {
     }
 
     setMessageText('');
+    fetchMessages(false);
 
     // Request a push notification
     try {
@@ -481,7 +433,7 @@ const handleSend = async () => {
       </View>
 
       {messageLoadFailed && (
-        <TouchableOpacity accessibilityRole="button" onPress={fetchMessages}
+        <TouchableOpacity accessibilityRole="button" onPress={() => fetchMessages()}
           style={{ margin: 12, padding: 12, borderRadius: 12, backgroundColor: palette.blush }}>
           <Text style={{ color: palette.accentPressed, fontWeight: '700' }}>Mesajlar yüklenemedi. Yeniden dene.</Text>
         </TouchableOpacity>
@@ -507,7 +459,7 @@ const handleSend = async () => {
             </Text>
           }
           renderItem={({ item: msg }) => {
-  const isMine = currentUser && msg.user_id === currentUser.id;
+  const isMine = msg.is_mine;
 
   const messageTime = msg.created_at
     ? new Date(msg.created_at).toLocaleTimeString('tr-TR', {
@@ -529,16 +481,9 @@ const handleSend = async () => {
       }}
     >
       {!isMine && (
-        <Text
-          style={{
-            fontSize: 11,
-            fontWeight: 'bold',
-            color: msg.is_anonymous ? '#999' : '#DB7093',
-            marginBottom: 2,
-          }}
-        >
-          {msg.display_name}
-        </Text>
+        <ProfileLink userId={msg.is_anonymous ? null : msg.author_id} label={msg.display_name}
+          onOpen={userId => navigation.push('PublicProfile', { userId })}
+          style={{ fontSize: 11, fontWeight: 'bold', color: msg.is_anonymous ? '#999' : '#9B1B4D', marginBottom: 2 }} />
       )}
 
       <Text
