@@ -86,6 +86,10 @@ export default function DetailsScreen({ route, navigation, guest = false }) {
   const publicDemo = route.params.publicDemo === true;
   const readOnly = guest || publicDemo;
   const { profile, session } = useAuth();
+  const reviewAuthorId = guest ? null : session?.user?.id;
+  const [reviewToDelete, setReviewToDelete] = useState(null);
+  const [deletingReview, setDeletingReview] = useState(false);
+  const reviewDeleteLock = useRef(false);
   const favoriteUserId = guest ? null : session?.user?.id;
   const isOwner = !readOnly && profile?.is_venue === true && profile.id === item.owner_id;
   const showNotice = (title, message) => {
@@ -408,6 +412,26 @@ export default function DetailsScreen({ route, navigation, guest = false }) {
       setReviewsError(true);
     } finally {
       setLoadingReviews(false);
+    }
+  };
+
+  const deleteReview = async (review) => {
+    if (!reviewAuthorId || review.user_id !== reviewAuthorId || reviewDeleteLock.current) return;
+    reviewDeleteLock.current = true;
+    setDeletingReview(true);
+    try {
+      const { data, error } = await supabase.from('reviews').delete()
+        .eq('id', review.id).eq('venue_id', item.id).eq('user_id', reviewAuthorId)
+        .select('id').maybeSingle();
+      if (error) throw error;
+      setReviewToDelete(null);
+      setReviews(rows => rows.filter(row => row.id !== review.id));
+      if (!data) await fetchReviews();
+    } catch {
+      showNotice('Yorum silinemedi', 'Bağlantını kontrol edip tekrar dene.');
+    } finally {
+      reviewDeleteLock.current = false;
+      setDeletingReview(false);
     }
   };
 
@@ -1149,6 +1173,26 @@ const taggedPhotos = venuePhotos.filter(
                     <Text style={{ color: '#FFD700' }}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</Text>
                   </View>
                   {review.comment ? <Text style={{ color: '#555', fontSize: 14 }}>{review.comment}</Text> : null}
+                  {reviewAuthorId && review.user_id === reviewAuthorId && (
+                    reviewToDelete === review.id ? <View style={{ marginTop: 10, gap: 8 }}>
+                      <Text style={{ color: palette.ink }}>Yorumun ve verdiğin puan silinsin mi?</Text>
+                      <View style={{ flexDirection: 'row', gap: 20 }}>
+                        <TouchableOpacity accessibilityRole="button" disabled={deletingReview}
+                          onPress={() => setReviewToDelete(null)}>
+                          <Text style={{ color: palette.ink, paddingVertical: 8 }}>Vazgeç</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity accessibilityRole="button" disabled={deletingReview}
+                          onPress={() => deleteReview(review)}>
+                          <Text style={{ color: '#B42318', fontWeight: '700', paddingVertical: 8 }}>
+                            {deletingReview ? 'Siliniyor…' : 'Sil'}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View> : <TouchableOpacity accessibilityRole="button" disabled={deletingReview}
+                      onPress={() => setReviewToDelete(review.id)}>
+                      <Text style={{ color: '#B42318', fontWeight: '700', paddingVertical: 8 }}>Yorumu sil</Text>
+                    </TouchableOpacity>
+                  )}
                   <ContentActions kind="review" contentId={review.id} userId={review.user_id} onBlocked={() => {
                     setReviews(current => current.filter(row => row.user_id !== review.user_id));
                     fetchReviews();
