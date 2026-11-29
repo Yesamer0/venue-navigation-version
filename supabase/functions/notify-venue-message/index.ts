@@ -99,27 +99,11 @@ Deno.serve(async (request: Request) => {
       throw dispatchError;
     }
 
-    // Find users currently present at the venue
-    const cutoff = new Date(
-      Date.now() - 10 * 60 * 1000
-    ).toISOString();
-
-    const { data: presence, error: presenceError } = await admin
-      .from('venue_presence')
-      .select('user_id')
-      .eq('venue_id', message.venue_id)
-      .gte('last_seen_at', cutoff);
-
+    const { data: presence, error: presenceError } = await admin.rpc('list_venue_chat_push_recipients', {
+      p_message_id: message.id,
+    });
     if (presenceError) throw presenceError;
-
-    const recipientIds = [
-      ...new Set(
-        (presence ?? [])
-          .map((entry) => entry.user_id)
-          .filter((id) => id !== message.user_id)
-      ),
-    ];
-
+    const recipientIds = (presence ?? []).map((entry: { user_id: string }) => entry.user_id);
     if (recipientIds.length === 0) {
       return Response.json({
         success: true,

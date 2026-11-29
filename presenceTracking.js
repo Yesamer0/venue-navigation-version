@@ -37,11 +37,11 @@ export function startPresenceTracking(userId) {
           const { error } = await supabase.from('venue_presence').delete().eq('user_id', userId).eq('venue_id', row.venue_id);
           if (!error) rows = rows.filter(value => value !== row);
         } else if (action === 'refresh' && Date.now() - Date.parse(row.last_seen_at) >= 5 * 60000) {
-          const timestamp = new Date().toISOString();
-          const { error } = await supabase.from('venue_presence').update({ last_seen_at: timestamp })
-            .eq('user_id', userId).eq('venue_id', row.venue_id)
-            .gte('last_seen_at', new Date(Date.now() - 30 * 60000).toISOString());
-          if (!error) row.last_seen_at = timestamp;
+          const { latitude, longitude, accuracy } = position.coords;
+          const { data: timestamp, error } = await supabase.rpc('check_in_venue', {
+            p_venue_id: row.venue_id, p_latitude: latitude, p_longitude: longitude, p_accuracy: accuracy, p_refresh: true,
+          });
+          if (!error && timestamp) row.last_seen_at = timestamp;
         }
       }
       if (!rows.length) stopWatch();

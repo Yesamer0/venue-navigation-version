@@ -30,7 +30,6 @@ import { getMenuGroup, groupMenuCategories } from './menuGrouping';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { palette } from './theme';
 
-let presenceSubscriptionSequence = 0;
 
 // Canlı durum için: bu süre içinde tazelenmemiş bir "buradayım" kaydı artık sayılmaz
 const PRESENCE_WINDOW_MINUTES = 30;
@@ -174,25 +173,9 @@ export default function DetailsScreen({ route, navigation, guest = false }) {
     fetchReviews();
     fetchVenuePhotos();
     fetchLiveCount();
-    if (readOnly) return;
-    loadCurrentUser();
-
-    // Canlı durum tablosunu gerçek zamanlı dinle (biri check-in olunca sayı anlık güncellensin)
-    let active = true;
-    const subscriptionId = `${Date.now()}-${++presenceSubscriptionSequence}`;
-    const channel = supabase
-      .channel(`venue-presence-${item.id}-${subscriptionId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'venue_presence', filter: `venue_id=eq.${item.id}` },
-        () => { if (active) fetchLiveCount(); }
-      )
-      .subscribe();
-
-    return () => {
-      active = false;
-      void supabase.removeChannel(channel).catch(error => console.log('Canlı durum aboneliği kapatılamadı:', error));
-    };
+    if (!readOnly) loadCurrentUser();
+    const timer = setInterval(fetchLiveCount, 15000);
+    return () => clearInterval(timer);
   }, [item.id, readOnly]);
 
   const loadCurrentUser = async () => {
@@ -397,22 +380,9 @@ await fetchCheckInStatus(authUser.id);
   const fetchLiveCount = async () => {
     setLoadingLiveCount(true);
     try {
-      if (readOnly) {
-        const { data, error } = await supabase.rpc('get_public_venue_live_count', { p_venue_id: String(item.id) });
-        if (error) throw error;
-        setLiveCount(Number(data) || 0);
-        return;
-      }
-      const cutoff = new Date(
-        Date.now() - PRESENCE_WINDOW_MINUTES * 60 * 1000
-      ).toISOString();
-      const { count, error } = await supabase
-        .from('venue_presence')
-        .select('*', { count: 'exact', head: true })
-        .eq('venue_id', item.id)
-        .gte('last_seen_at', cutoff);
-      if (error) console.log('Canlı durum çekme hatası:', error);
-      else setLiveCount(count || 0);
+      const { data, error } = await supabase.rpc('get_public_venue_live_count', { p_venue_id: String(item.id) });
+      if (error) throw error;
+      setLiveCount(Number(data) || 0);
     } catch (error) {
       console.log('Canlı durum bağlantı hatası:', error);
     } finally {
@@ -441,7 +411,7 @@ await fetchCheckInStatus(authUser.id);
       }
       const distance = calculateDistance(latitude, longitude, venueLat, venueLon);
       setDistanceToVenue(distance);
-      return { distance, accuracy };
+      return { distance, accuracy, latitude, longitude };
     } catch (error) {
       console.log('Konum kontrol hatası:', error);
       alert('Konum alınamadı.');
@@ -467,11 +437,13 @@ await fetchCheckInStatus(authUser.id);
           'GPS hata payıyla birlikte en fazla 100 metre yakınında olmalısınız.');
         return;
       }
-      const { error } = await supabase.from('venue_presence').upsert({
-        venue_id: item.id,
-        user_id: currentUser.id,
-        last_seen_at: new Date().toISOString(),
-      }, { onConflict: 'venue_id,user_id' });
+      const { error } = await supabase.rpc('check_in_venue', {
+        p_venue_id: item.id,
+        p_latitude: position.latitude ?? null,
+        p_longitude: position.longitude ?? null,
+        p_accuracy: position.accuracy,
+        p_photo_test: testAccess,
+      });
       if (error) {
         console.log('Check-in hatası:', error);
         alert('Check-in yapılamadı: ' + error.message);

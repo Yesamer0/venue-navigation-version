@@ -9,22 +9,15 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import * as Location from 'expo-location';
 import ContentActions from './ContentActions';
 import { supabase } from './supabase';
 import ProfileLink from './ProfileLink';
 import { palette } from './theme';
+import { getFreshLocation } from './deviceLocation';
+import { refreshPresenceTracking } from './presenceTracking';
 
 const PROXIMITY_METERS = 100;
 const HISTORY_HOURS = 3;
-const HEARTBEAT_MS = 5 * 60 * 1000; // 5 dakikada bir "hâlâ buradayım" tazeleme
-
-// ⚠️ GEÇİCİ TEST MODU ⚠️
-// true iken konum kontrolü tamamen atlanır, herkes sohbete girebilir.
-// Gerçek konumdan uzakken test edebilmen için var. Yayına almadan
-// önce (veya gerçek konum testine geçince) MUTLAKA false yap!
-const DEV_SKIP_LOCATION_CHECK = false;
-
 const ANON_ADJECTIVES = ['Gizemli', 'Sessiz', 'Meraklı', 'Neşeli', 'Uykulu', 'Hızlı', 'Tembel', 'Cesur'];
 const ANON_NOUNS = ['Kedi', 'Baykuş', 'Tilki', 'Panda', 'Yunus', 'Kaplan', 'Tavşan', 'Kartal'];
 
@@ -68,200 +61,34 @@ export default function VenueChatScreen({ route, navigation }) {
 
   const flatListRef = useRef(null);
   const messageRequest = useRef(0);
-  const heartbeatRef = useRef(null);
-  const locationWatcherRef = useRef(null);
-  const isCheckingOutRef = useRef(false);
-
   useEffect(() => {
-    init();
-    return () => {
-  // Stop heartbeat timer
-  if (heartbeatRef.current) {
-    clearInterval(heartbeatRef.current);
-    heartbeatRef.current = null;
-  }
+    void checkLocation();
+  }, [item.id]);
 
-  // Stop GPS tracking
-  if (locationWatcherRef.current) {
-    locationWatcherRef.current.remove();
-    locationWatcherRef.current = null;
-  }
-};
-  }, []);
-
-  const init = async () => {
-    const user = await loadCurrentUser();
-    await checkLocation(user);
-  };
-
-  const loadCurrentUser = async () => {
-    const { data } = await supabase.auth.getUser();
-    const authUser = data?.user;
-    if (!authUser) return null;
-
-    const { data: profile } = await supabase
-      .from('users')
-      .select('username')
-      .eq('id', authUser.id)
-      .maybeSingle();
-
-    const userObj = { id: authUser.id, username: profile?.username || 'Gezgin', email: authUser.email };
-    setCurrentUser(userObj);
-    return userObj;
-  };
-
-  // "Buradayım" kaydını oluşturur/tazeler — Mekan Detay sayfasındaki
-  // canlı "kaç kişi burada" göstergesi bu tabloyu okuyor.
-  const markPresence = async (user) => {
-    if (!user) return;
-    try {
-      await supabase
-        .from('venue_presence')
-        .upsert(
-          { venue_id: item.id, user_id: user.id, last_seen_at: new Date().toISOString() },
-          { onConflict: 'venue_id,user_id' }
-        );
-    } catch (err) {
-      console.log('Presence güncellenemedi:', err);
-    }
-  };
-
-const removePresence = async (userId) => {
-  if (!userId) return false;
-
-  const { error } = await supabase
-    .from('venue_presence')
-    .delete()
-    .eq('venue_id', item.id)
-    .eq('user_id', userId);
-
-  if (error) {
-    console.log('Presence removal error:', error.message);
-    return false;
-  }
-
-  return true;
-};
-
-
-  const startLocationTracking = async (userId) => {
-  if (locationWatcherRef.current) return;
-
-  locationWatcherRef.current = await Location.watchPositionAsync(
-    {
-      accuracy: Location.Accuracy.High,
-      distanceInterval: 20,
-    },
-    async (location) => {
-      const newDistance = distanceInMeters(
-        location.coords.latitude,
-        location.coords.longitude,
-        Number(item.latitude),
-        Number(item.longitude)
-      );
-
-      setDistance(Math.round(newDistance));
-
-      // Check if the user has left the venue
-      if (newDistance > 150 && !isCheckingOutRef.current) {
-        if (!userId) {
-          console.log('Cannot check out: user ID is missing');
-          return;
-        }
-
-        isCheckingOutRef.current = true;
-
-        try {
-          const removed = await removePresence(userId);
-
-          if (!removed) {
-            console.log('Check-out failed. Waiting for next GPS update.');
-            return;
-          }
-
-          // Close chat access
-          setIsNearVenue(false);
-
-          // Stop presence heartbeat
-          if (heartbeatRef.current) {
-            clearInterval(heartbeatRef.current);
-            heartbeatRef.current = null;
-          }
-
-          // Stop GPS tracking
-          locationWatcherRef.current?.remove();
-          locationWatcherRef.current = null;
-        } catch (error) {
-          console.log('Check-out error:', error);
-        } finally {
-          isCheckingOutRef.current = false;
-        }
-
-        return;
-      }
-
-      // Keep chat access while the user is near the venue
-      if (newDistance <= 150) {
-        setIsNearVenue(true);
-      }
-    }
-  );
-};
-
-  const checkLocation = async (user) => {
+  const checkLocation = async () => {
     setCheckingLocation(true);
     setLocationError(null);
-
-    // ⚠️ TEST MODU: konum kontrolünü tamamen atla
-    if (DEV_SKIP_LOCATION_CHECK) {
-      await markPresence(user || currentUser);
-      setIsNearVenue(true);
-      heartbeatRef.current = setInterval(() => {
-        markPresence(user || currentUser);
-      }, HEARTBEAT_MS);
-      setCheckingLocation(false);
-      return;
-    }
+    setIsNearVenue(false);
 
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setLocationError('Sohbete katılabilmek için konum izni vermelisin.');
-        setCheckingLocation(false);
-        return;
-      }
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error('Sohbete katılmak için giriş yapmalısın.');
+      setCurrentUser({ id: user.id });
+      if (item.latitude == null || item.longitude == null) throw new Error('Bu mekânın konum bilgisi eksik.');
 
-      if (item.latitude == null || item.longitude == null) {
-        setLocationError('Bu mekanın konum bilgisi eksik, yakınlık kontrolü yapılamıyor.');
-        setCheckingLocation(false);
-        return;
-      }
-
-      const loc = await Location.getCurrentPositionAsync({});
-      const dist = distanceInMeters(
-        loc.coords.latitude,
-        loc.coords.longitude,
-        item.latitude,
-        item.longitude
-      );
-
+      const { coords } = await getFreshLocation();
+      const dist = distanceInMeters(coords.latitude, coords.longitude, Number(item.latitude), Number(item.longitude));
       setDistance(Math.round(dist));
+      if (dist > PROXIMITY_METERS) return;
 
-      if (dist <= PROXIMITY_METERS) {
-        await startLocationTracking(user?.id);
-
-        // Konum doğrulandı: "buradayım" kaydını oluştur ve
-        // sohbet açık kaldığı sürece her 5 dakikada bir tazele.
-        await markPresence(user || currentUser);
-        setIsNearVenue(true);
-        heartbeatRef.current = setInterval(() => {
-          markPresence(user || currentUser);
-        }, HEARTBEAT_MS);
-      } else {
-        setIsNearVenue(false);
-      }
-    } catch (err) {
-      setLocationError('Konum alınamadı: ' + err.message);
+      const { error } = await supabase.rpc('check_in_venue', {
+        p_venue_id: item.id, p_latitude: coords.latitude, p_longitude: coords.longitude, p_accuracy: coords.accuracy,
+      });
+      if (error) throw error;
+      refreshPresenceTracking();
+      setIsNearVenue(true);
+    } catch (error) {
+      setLocationError(error.message || 'Konum alınamadı.');
     } finally {
       setCheckingLocation(false);
     }
@@ -271,6 +98,16 @@ const removePresence = async (userId) => {
     const request = ++messageRequest.current;
     if (showLoading) setLoadingMessages(true);
     try {
+      const { data: presence, error: presenceError } = await supabase.from('venue_presence')
+        .select('venue_id').eq('venue_id', item.id).eq('gps_checked', true)
+        .gte('last_seen_at', new Date(Date.now() - 10 * 60 * 1000).toISOString()).maybeSingle();
+      if (presenceError) throw presenceError;
+      if (request !== messageRequest.current) return;
+      if (!presence) {
+        setMessages([]);
+        setIsNearVenue(false);
+        return;
+      }
       const { data, error } = await supabase.rpc('list_venue_chat_messages', {
         p_venue_id: String(item.id),
       });
@@ -378,7 +215,7 @@ const removePresence = async (userId) => {
         <Text style={{ textAlign: 'center', color: '#666', marginBottom: 20 }}>{locationError}</Text>
         <TouchableOpacity
           style={{ backgroundColor: palette.accent, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12 }}
-          onPress={() => checkLocation(currentUser)}
+          onPress={() => checkLocation()}
         >
           <Text style={{ color: '#fff', fontWeight: 'bold' }}>Tekrar Dene</Text>
         </TouchableOpacity>
@@ -403,7 +240,7 @@ const removePresence = async (userId) => {
         )}
         <TouchableOpacity
           style={{ backgroundColor: palette.accent, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12 }}
-          onPress={() => checkLocation(currentUser)}
+          onPress={() => checkLocation()}
         >
           <Text style={{ color: '#fff', fontWeight: 'bold' }}>Konumu Yeniden Kontrol Et</Text>
         </TouchableOpacity>
