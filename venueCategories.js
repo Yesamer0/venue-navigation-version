@@ -1,1 +1,1 @@
-export const VENUE_CATEGORIES = ['Kafe', 'Restoran', 'Bar', 'Pub', 'Etkinlik'];
+export const VENUE_CATEGORIES = ['Kafe', 'Restoran', 'Bar', 'Pub'];

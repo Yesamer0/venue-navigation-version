@@ -37,7 +37,7 @@ const PRICE_LEVELS = ['₺', '₺₺', '₺₺₺'];
 const CATEGORY_ICONS = { Kafe: '☕', Restoran: '🍽️', Bar: '🍹', Pub: '🍺' };
 const CATEGORIES = [
   { name: 'Hepsi', icon: '✨' },
-  ...VENUE_CATEGORIES.filter(name => name !== 'Etkinlik').map(name => ({ name, icon: CATEGORY_ICONS[name] })),
+  ...VENUE_CATEGORIES.map(name => ({ name, icon: CATEGORY_ICONS[name] })),
 ];
 
 const MAP_HEIGHTS = [120, 180, 260];
