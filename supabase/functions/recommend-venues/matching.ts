@@ -56,6 +56,11 @@ const signals: Record<Trait, RegExp> = {
 const food: Trait[] = ['coffee', 'dessert', 'meal', 'breakfast'];
 const strict = new Set<Trait>(['wifi', 'outdoor']);
 
+function isMenuProduct(item: MenuItem) {
+  const name = normalize(item.name);
+  return !!name && !/\b(ekstra|extra|ilave|opsiyon|degisim|servis ucreti|surup)\b|^(espresso )?shot\b/.test(name);
+}
+
 const numericBudget = /(?:₺\s*([\d][\d.,]*)|([\d][\d.,]*)\s*(?:₺|tl\b|lira\w*))/i;
 export function localIntent(text: string): RequestIntent {
   const normalized = normalize(text);
@@ -65,7 +70,9 @@ export function localIntent(text: string): RequestIntent {
   if (/\b(?:gurultulu|kalabalik) (?:olmasin|istemiyorum)\b/.test(normalized)) avoid.push('lively');
   const budget = text.match(numericBudget) || text.match(/(?:bütçem|bütçe sınırım)\s*[:=]?\s*([\d][\d.,]*)/i);
   const parsedBudget = budget ? Number((budget[1] || budget[2]).replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.')) : null;
-  const area = ['kotekli', 'mentese', 'mugla', 'kampus', 'merkez'].find(place => new RegExp('\\b' + place + '\\w*\\b').test(normalized)) || null;
+  const statedPlace = /\b([\p{Lu}][\p{L}-]{2,})(?:['’](?:da|de|ta|te)|\s+(?:semtinde|mahallesinde|ilçesinde))/u.exec(text)?.[1];
+  const area = statedPlace || ['kotekli', 'mentese', 'kampus', 'bodrum', 'marmaris', 'fethiye', 'milas', 'akyaka', 'dalaman', 'mugla', 'merkez']
+    .find(place => new RegExp('\\b' + place + '\\w*\\b').test(normalized)) || null;
   const category = categories.find(value => {
     const term = normalize(value);
     return new RegExp('\\b' + term + '(?:ye|de|da)?\\b').test(normalized) &&
@@ -146,7 +153,7 @@ function traitEvidence(venue: Venue, trait: Trait): Evidence {
   const description = normalize(venue.description);
   if (trait === 'quiet' && /\b(gurultulu\w*|sakin degil|sessiz degil)\b/.test(description)) return no();
   if (food.includes(trait)) {
-    const match = venue.menu.find(item => signals[trait].test(normalize(item.name + ' ' + (item.category || ''))));
+    const match = venue.menu.find(item => isMenuProduct(item) && signals[trait].test(normalize(item.name + ' ' + (item.category || ''))));
     if (match) return yes('menüde ' + match.name, 4);
     if (signals[trait].test(description)) return yes(label + ' açıklamada geçiyor');
     if (trait === 'coffee' && signals.coffee.test(normalize(venue.name))) return yes('kahve odaklı mekân adı', 2);
@@ -201,13 +208,16 @@ export function rankVenues(venues: Venue[], intent: RequestIntent, preference: s
 
     if (intent.maxPrice) {
       const desiredItems = intent.traits.filter(trait => food.includes(trait));
-      const prices = venue.menu.filter(item => typeof item.price === 'number' && item.price > 0 &&
+      const prices = venue.menu.filter(item => isMenuProduct(item) && typeof item.price === 'number' && item.price > 0 &&
         (!desiredItems.length || desiredItems.some(trait => signals[trait].test(normalize(item.name + ' ' + (item.category || ''))))))
         .sort((a, b) => a.price! - b.price!);
       const cheapest = prices[0];
       if (cheapest && cheapest.price! > intent.maxPrice) return [];
-      if (cheapest) add('menü örneği ' + cheapest.name + ' · ' + cheapest.price + ' TL', 6);
-      else unknown('belirttiğin bütçeye uygun menü fiyatı', true);
+      if (cheapest) {
+        const repeated = matched.indexOf('menüde ' + cheapest.name);
+        if (repeated !== -1) matched.splice(repeated, 1);
+        add('menü örneği ' + cheapest.name + ' · ' + cheapest.price + ' TL', 6);
+      } else unknown('belirttiğin bütçeye uygun menü fiyatı', true);
     } else if (intent.budgetTier) {
       const tier = tierOf(venue.price_level);
       if (tier !== null && (intent.budgetTier === 1 ? tier > 1 : tier !== intent.budgetTier)) return [];

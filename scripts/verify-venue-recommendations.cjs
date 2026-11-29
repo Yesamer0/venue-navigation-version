@@ -19,14 +19,16 @@ const cafe = (overrides = {}) => ({
 
 const rank = (text, venues, ai) => Array.from(rankVenues(venues, ai ? mergeIntent(text, ai) : localIntent(text), text));
 const budget = 'Kötekli’de en fazla 150 TL’ye kahve içmek istiyorum.';
-const eligible = cafe({ id: 'good', name: 'Mavi Masa', menu: [{ name: 'Latte', category: null, price: 125 }] });
-const expensive = cafe({ id: 'high', name: 'Beyaz Masa', menu: [{ name: 'Latte', category: null, price: 175 }] });
+const eligible = cafe({ id: 'good', name: 'Mavi Masa', menu: [{ name: 'Ekstra Shot Espresso', category: null, price: 15 }, { name: 'Latte', category: null, price: 125 }] });
+const expensive = cafe({ id: 'high', name: 'Beyaz Masa', menu: [{ name: 'Ekstra Shot Espresso', category: null, price: 15 }, { name: 'Latte', category: null, price: 175 }] });
 const wrongArea = cafe({ ...eligible, id: 'far', name: 'Uzak Masa', location: 'Bodrum, Muğla' });
 const duplicate = cafe({ ...eligible, id: 'dup', menu: [] });
 const budgetResults = rank(budget, [eligible, expensive, wrongArea, duplicate]);
 assert.deepEqual(budgetResults.map(item => item.id), ['good']);
 assert.match(budgetResults[0].reason, /Latte · 125 TL/);
 assert.equal(budgetResults[0].partial, false);
+assert.doesNotMatch(budgetResults[0].reason, /Ekstra|15 TL/);
+assert.equal(rank('Ankara’da kafe arıyorum.', [eligible]).length, 0);
 assert.equal(localIntent('Kahve için bütçem 150').maxPrice, 150);
 assert.equal(localIntent('Kahveye 150 lirayı geçmesin').maxPrice, 150);
 
