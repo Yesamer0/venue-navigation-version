@@ -5,7 +5,8 @@ import * as ImagePicker from 'expo-image-picker';
 import ProfileLink from './ProfileLink';
 import ContentActions from './ContentActions';
 import { supabase } from './supabase';
-import { decodePhoto } from './momentApi';
+import { decodePhoto, friendlyError } from './momentApi';
+import { prepareVenuePhoto } from './prepareVenuePhoto';
 
 export default function VenueAccountPhotos({ venue, isOwner, legacyPhotos = [], onDeleteLegacy, onBlockAuthor, onOpenProfile, active = true }) {
   const [photos, setPhotos] = useState([]);
@@ -23,7 +24,7 @@ export default function VenueAccountPhotos({ venue, isOwner, legacyPhotos = [], 
   }, [venue.id]);
   useFocusEffect(useCallback(() => { if (active) load(); }, [load, active]));
   const pick = async (camera = false) => {
-    if (lock.current) return;
+    if (lock.current || !isOwner) return;
     lock.current = true; setBusy(true);
     try {
       if (camera) {
@@ -32,14 +33,13 @@ export default function VenueAccountPhotos({ venue, isOwner, legacyPhotos = [], 
           throw new Error('Fotoğraf çekmek için Ayarlar’dan kamera izni ver.');
         }
       }
-      const options = { mediaTypes: ['images'], base64: true, quality: 0.85, exif: false };
+      const options = { mediaTypes: ['images'], quality: 1, exif: false };
       const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
       const asset = result.assets?.[0];
       if (!result.canceled && asset) {
-        decodePhoto(asset.base64);
-        setSelected(asset);
+        setSelected(await prepareVenuePhoto(asset));
       }
-    } catch (e) { Alert.alert('Fotoğraf seçilemedi', e.message); }
+    } catch (e) { Alert.alert('Fotoğraf seçilemedi', friendlyError(e)); }
     finally { lock.current = false; setBusy(false); }
   };
   const choosePhotoSource = () => {
@@ -55,18 +55,18 @@ export default function VenueAccountPhotos({ venue, isOwner, legacyPhotos = [], 
     ]);
   };
   const publish = async () => {
-    if (lock.current || !selected) return;
+    if (lock.current || !selected || !isOwner) return;
     lock.current = true; setBusy(true);
     try {
       const photo = decodePhoto(selected.base64);
-      let path = selected.path;
+      let path = selected.uploadPath;
       if (!path) {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error('Yeniden giriş yapmalısın.');
         path = `${user.id}/${venue.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${photo.extension}`;
         const { error: e } = await supabase.storage.from('venue-account').upload(path, photo.buffer, { contentType: photo.contentType });
         if (e) throw e;
-        setSelected({ ...selected, path });
+        setSelected({ ...selected, uploadPath: path });
       }
       const { error: e } = await supabase.rpc('publish_venue_account_photo', { p_venue_id: String(venue.id), p_path: path, p_caption: caption.trim() });
       if (e) throw e;

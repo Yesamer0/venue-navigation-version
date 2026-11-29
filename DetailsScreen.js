@@ -22,7 +22,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import VenueMoments from './VenueMoments';
 import ContentActions from './ContentActions';
 import ProfileLink from './ProfileLink';
-import MomentFeed from './MomentFeed';
 import MenuPhotoImport from './MenuPhotoImport';
 import VenueAccountPhotos from './VenueAccountPhotos';
 import VenueEvents from './VenueEvents';
@@ -110,7 +109,6 @@ export default function DetailsScreen({ route, navigation, guest = false }) {
 
 
   const [currentUser, setCurrentUser] = useState(null);
-  const [isVenueAccount, setIsVenueAccount] = useState(false);
 
   // --- Favoriler ---
   const [isFavorite, setIsFavorite] = useState(false);
@@ -207,7 +205,6 @@ export default function DetailsScreen({ route, navigation, guest = false }) {
         .maybeSingle();
 
       setCurrentUser({ id: authUser.id, username: profile?.username || 'Gezgin' });
-      setIsVenueAccount(profile?.is_venue === true);
 
       // Kullanıcının bu mekanı daha önce favorileyip favorilemediğini kontrol et
       // Kullanıcının bu mekanı daha önce favorileyip favorilemediğini kontrol et
@@ -1281,14 +1278,13 @@ const taggedPhotos = venuePhotos.filter(
       </ScrollView>
 
       {/* ===== İÇERİK ===== */}
-      {activeMainTab === 'photos' && <MomentFeed venueId={item.id} navigation={navigation} layout="grid" isVenueOwner={isOwner} onRestrictedAction={onRestrictedAction} />}
+      {activeMainTab === 'photos' && <VenueMoments key={item.id} venue={item} isCheckedIn={isCheckedIn}
+        navigation={navigation} canPublish={!readOnly && profile?.is_venue === false}
+        isVenueOwner={isOwner} onRestrictedAction={onRestrictedAction} />}
       {activeMainTab === 'photos' ? null : (activeMainTab === 'menu' || activeMainTab === 'accountphotos') ? (
         <ScrollView ref={accountPager} scrollEnabled={activeMainTab === 'menu'} keyboardShouldPersistTaps="handled" horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: activeMainTab === 'accountphotos' ? pageWidth : 0, y: 0 }} onMomentumScrollEnd={event => setActiveMainTab(Math.round(event.nativeEvent.contentOffset.x / pageWidth) === 0 ? 'menu' : 'accountphotos')}>
         {menuContent}
         <View style={{ width: pageWidth }}><VenueAccountPhotos venue={item} onOpenProfile={openProfile} isOwner={isOwner} active={activeMainTab === 'accountphotos'} legacyPhotos={officialPhotos} onDeleteLegacy={handleDeletePhoto} onBlockAuthor={fetchVenuePhotos} />
-          {activeMainTab === 'accountphotos' && (
-            <VenueMoments venue={item} isCheckedIn={isCheckedIn} navigation={navigation} canPublish={!isVenueAccount} showFeed feedLayout="gallery" onRestrictedAction={onRestrictedAction} onShowPhotos={() => setActiveMainTab('accountphotos')} />
-          )}
         </View>
         </ScrollView>
       ) : (
