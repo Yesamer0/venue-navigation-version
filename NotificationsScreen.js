@@ -70,6 +70,17 @@ export default function NotificationsScreen({ navigation, nearby }) {
         value={nearby.enabled} onValueChange={nearby.toggle} disabled={!nearby.ready || nearby.settingBusy}
         trackColor={{ true: palette.accent }} />
     </View>
+    {nearby.enabled && <View style={styles.setting}>
+      <View style={styles.copy}>
+        <Text style={styles.heading}>Arka planda da bildir</Text>
+        <Text style={styles.detail}>{nearby.supportsBackground
+          ? 'Bir mekânın yakın çevresine girdiğinde duyuru gelebilir. Her Zaman konum izni gerekir.'
+          : 'Bu ayar kurulu Venue iPhone sürümünde kullanılabilir.'}</Text>
+      </View>
+      <Switch accessibilityLabel="Arka planda yakınlık bildirimi"
+        value={nearby.backgroundEnabled} onValueChange={nearby.toggleBackground}
+        disabled={!nearby.ready || nearby.settingBusy || !nearby.supportsBackground} trackColor={{ true: palette.accent }} />
+    </View>}
     {!!nearby.error && <Text accessibilityRole="alert" style={styles.error}>{nearby.error}</Text>}
     {!!openError && <Text accessibilityRole="alert" style={styles.error}>{openError}</Text>}
 
@@ -96,7 +107,7 @@ export default function NotificationsScreen({ navigation, nearby }) {
     {nearby.history.map(item => <TouchableOpacity key={item.key} style={styles.row} accessibilityRole="button" onPress={() => openNearby(item)}>
       <View style={styles.copy}>
         <Text style={styles.itemTitle}>{item.kind === 'event' ? 'Etkinlik' : 'Kampanya'} · {item.title}</Text>
-        <Text style={styles.detail}>{item.venue_name} · {item.meters} m</Text>
+        <Text style={styles.detail}>{item.venue_name}{Number.isFinite(item.meters) ? ' · ' + item.meters + ' m' : ''}</Text>
       </View>
     </TouchableOpacity>)}
   </ScrollView>;

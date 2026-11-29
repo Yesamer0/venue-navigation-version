@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { unregisterPushNotificationsAsync } from './pushNotifications';
+import { stopNearbyBackground } from './nearbyBackground';
 
 export function authErrorMessage(error) {
   const code = error?.code;
@@ -58,6 +59,7 @@ export async function signOutVenue() {
     const { error } = await supabase.from('venue_presence').delete().eq('user_id', user.id);
     if (error) throw new Error('Çıkış tamamlanamadı. İnternetini kontrol edip tekrar dene.');
   }
+  if (user) await stopNearbyBackground(user.id).catch(() => {});
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (error) throw new Error(authErrorMessage(error));
 }

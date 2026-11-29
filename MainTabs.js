@@ -3,6 +3,7 @@ import { Platform, SafeAreaView, Text } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useAuth } from './AuthProvider';
 import NotificationsScreen from './NotificationsScreen';
+import { nearbyNotificationType } from './nearbyNotificationStore';
 import useNearbyNotifications from './useNearbyNotifications';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { palette } from './theme';
@@ -22,13 +23,17 @@ export default function MainTabs({ navigation }) {
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    const listener = Notifications.addNotificationResponseReceivedListener(response => {
-      const data = response.notification.request.content.data;
-      if (data?.type === 'venue_nearby_highlight' && data.userId === userId) {
+    let active = true;
+    const handleResponse = response => {
+      const data = response?.notification.request.content.data;
+      if (active && data?.type === nearbyNotificationType && data.userId === userId) {
         navigation.navigate('Main', { screen: 'NotificationsTab' });
+        void Notifications.clearLastNotificationResponseAsync().catch(() => {});
       }
-    });
-    return () => listener.remove();
+    };
+    const listener = Notifications.addNotificationResponseReceivedListener(handleResponse);
+    void Notifications.getLastNotificationResponseAsync().then(handleResponse).catch(() => {});
+    return () => { active = false; listener.remove(); };
   }, [navigation, userId]);
 
   return (

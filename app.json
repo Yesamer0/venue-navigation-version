@@ -25,6 +25,14 @@
       "expo-font",
       "expo-status-bar",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Venue, haritada konumunu ve mekâna yakınlığını göstermek için konumunu kullanır.",
+          "locationAlwaysAndWhenInUsePermission": "İstersen Venue, uygulama açık değilken bir mekânın yakın çevresine girdiğinde etkinlik ve kampanya bildirimi göstermek için konumunu kullanır.",
+          "isIosBackgroundLocationEnabled": true
+        }
+      ],
+      [
         "expo-notifications",
         {
           "defaultChannel": "venue-messages"

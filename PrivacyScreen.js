@@ -9,7 +9,7 @@ const sections = [
   },
   {
     title: 'Konum ve check-in',
-    text: 'Konum izni verirsen Venue, haritada yerini göstermek ve mekâna yakınlığını hesaplamak için GPS konumunu kullanır. Check-in, sohbet erişimi ve konuma bağlı fotoğraf paylaşımı için ölçüm sunucuda kontrol edilir. Check-in kaydında GPS koordinatların yerine hesap, mekân ve son check-in zamanı tutulur. Diğer üyeler, işletmeler ve misafirler mekândaki toplam sayıyı görür. İşletmenin haritada yayımladığı mekân konumu herkese açıktır. Yakındaki duyuruları açarsan uygulama açıkken telefonun, konumunu mekânların harita noktalarıyla cihazda karşılaştırır. Bu özellik için telefon konumun sunucuya gönderilmez. Konum iznini cihaz ayarlarından değiştirebilirsin.',
+    text: 'Konum izni verirsen Venue, haritada yerini göstermek ve mekâna yakınlığını hesaplamak için GPS konumunu kullanır. Check-in, sohbet erişimi ve konuma bağlı fotoğraf paylaşımı için ölçüm sunucuda kontrol edilir. Check-in kaydında GPS koordinatların yerine hesap, mekân ve son check-in zamanı tutulur. Diğer üyeler, işletmeler ve misafirler mekândaki toplam sayıyı görür. İşletmenin haritada yayımladığı mekân konumu herkese açıktır. Yakındaki duyuruları açarsan uygulama açıkken telefonun, konumunu mekânların harita noktalarıyla cihazda karşılaştırır. Arka planda bildir seçeneğini de açarsan iPhone, seçili mekânların yakın çevresine girdiğinde Venue’ye konum bölgesi olayı iletebilir. Bu özellikler için telefon konumun sunucuya gönderilmez. Konum iznini cihaz ayarlarından değiştirebilirsin.',
   },
   {
     title: 'Sohbet, şikâyet ve engelleme',
