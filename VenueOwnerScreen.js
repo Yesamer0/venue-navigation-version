@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  TextInput,
   Alert
 } from 'react-native';
 import { supabase } from './supabase';
@@ -29,6 +30,10 @@ export default function VenueOwnerScreen({ navigation }) {
   const [announcementRevision, setAnnouncementRevision] = useState(0);
   const [locatingVenueId, setLocatingVenueId] = useState(null);
   const locationLock = useRef(false);
+  const [descriptionEditor, setDescriptionEditor] = useState(null);
+  const [savingDescription, setSavingDescription] = useState(false);
+  const descriptionLock = useRef(false);
+
 
   
   useFocusEffect(useCallback(() => {
@@ -77,6 +82,28 @@ export default function VenueOwnerScreen({ navigation }) {
     } finally {
       locationLock.current = false;
       setLocatingVenueId(null);
+    }
+  };
+
+  const saveVenueDescription = async venue => {
+    if (descriptionLock.current || descriptionEditor?.id !== venue.id) return;
+    descriptionLock.current = true;
+    setSavingDescription(true);
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user || user.id !== venue.owner_id) throw new Error('Mekân sahibi hesabıyla giriş yap.');
+      const { data, error } = await supabase.from('venues')
+        .update({ description: descriptionEditor.text.trim() || null })
+        .eq('id', venue.id).eq('owner_id', user.id).is('closed_at', null)
+        .select('id,description').single();
+      if (error || !data) throw error || new Error('Mekân açıklaması kaydedilemedi.');
+      setMyVenues(current => current.map(row => row.id === venue.id ? { ...row, ...data } : row));
+      setDescriptionEditor(null);
+    } catch (error) {
+      alert(error.message || 'Mekân açıklaması kaydedilemedi.');
+    } finally {
+      descriptionLock.current = false;
+      setSavingDescription(false);
     }
   };
 
@@ -378,6 +405,22 @@ const addGalleryPhoto = async (venue) => {
 >
   <Text style={styles.manageButtonText}>Duyuru oluştur</Text>
 </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" disabled={savingDescription}
+                style={[styles.manageButton, { marginTop: 7 }]}
+                onPress={() => setDescriptionEditor(current => current?.id === venue.id ? null : { id: venue.id, text: venue.description || '' })}>
+                <Text style={styles.manageButtonText}>Mekân açıklamasını düzenle</Text>
+              </TouchableOpacity>
+              {descriptionEditor?.id === venue.id && <View style={{ gap: 8, marginVertical: 8 }}>
+                <Text>Önerilerde kullanılacak gerçek ortam bilgilerini yaz. Örneğin sakin, renkli dekorlu veya ders çalışmaya uygun.</Text>
+                <TextInput accessibilityLabel="Mekân açıklaması" multiline maxLength={600} editable={!savingDescription}
+                  value={descriptionEditor.text}
+                  onChangeText={text => setDescriptionEditor({ id: venue.id, text })}
+                  style={{ minHeight: 70, borderColor: '#EAD2DD', borderWidth: 1, borderRadius: 8, padding: 10 }} />
+                <TouchableOpacity accessibilityRole="button" disabled={savingDescription} onPress={() => saveVenueDescription(venue)}
+                  style={styles.manageButton}>
+                  <Text style={styles.manageButtonText}>{savingDescription ? 'Kaydediliyor…' : 'Açıklamayı kaydet'}</Text>
+                </TouchableOpacity>
+              </View>}
               <VenueEvents venueId={venue.id} manage />
               {announcementVenueId === venue.id && (
                 <VenueCampaign

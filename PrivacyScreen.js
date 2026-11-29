@@ -21,7 +21,7 @@ const sections = [
   },
   {
     title: 'Kullanılan hizmetler',
-    text: 'Hesaplar, uygulama verileri ve yüklenen dosyalar Supabase altyapısında işlenir. Hesap e-postaları e-posta hizmeti üzerinden gönderilir. İzin verdiğinde cihaz bildirim belirteci, bildirim iletimi için Expo ve cihazının bildirim hizmetiyle kullanılır. Mekân Öneri özelliğini kullanırsan yazdığın istek ve öneride değerlendirilen katalog bilgileri Google Gemini’ye gönderilir. İşletme hesabından yapay zekâyla menü okuttuğunda, seçtiğin menü dosyası da Gemini’ye gönderilir.',
+    text: 'Hesaplar, uygulama verileri ve yüklenen dosyalar Supabase altyapısında işlenir. Hesap e-postaları e-posta hizmeti üzerinden gönderilir. İzin verdiğinde cihaz bildirim belirteci, bildirim iletimi için Expo ve cihazının bildirim hizmetiyle kullanılır. Mekân Öneri özelliğini kullanırsan yazdığın istek Google Gemini’ye gönderilir. Eşleştirme Venue’nün kendi kataloğuyla yapılır. İşletme hesabından yapay zekâyla menü okuttuğunda, seçtiğin menü dosyası da Gemini’ye gönderilir.',
   },
   {
     title: 'Paylaşımlar ve hesabın',

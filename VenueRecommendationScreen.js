@@ -3,11 +3,16 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOp
 import { supabase } from './supabase';
 import { palette } from './theme';
 
-const example = 'Sakin ama renkli bir yere gitmek istiyorum.';
+const examples = [
+  'Sakin ama renkli bir yere gitmek istiyorum.',
+  'Kötekli’de ders çalışabileceğim Wi-Fi olan bir kafe arıyorum.',
+  'Kahve içeceğim, bir kahveye en fazla 150 TL verebilirim.',
+];
 
 export default function VenueRecommendationScreen({ navigation }) {
   const [preference, setPreference] = useState('');
   const [results, setResults] = useState(null);
+  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const pending = useRef(false);
@@ -17,6 +22,7 @@ export default function VenueRecommendationScreen({ navigation }) {
     pending.current = true;
     setLoading(true);
     setResults(null);
+    setMessage('');
     setError('');
     try {
       const { data, error: failure } = await supabase.functions.invoke('recommend-venues', {
@@ -27,6 +33,7 @@ export default function VenueRecommendationScreen({ navigation }) {
         throw new Error(body?.error || 'Öneriler alınamadı. Biraz sonra yeniden dene.');
       }
       setResults(data.recommendations);
+      setMessage(data.message || '');
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -50,10 +57,11 @@ export default function VenueRecommendationScreen({ navigation }) {
     <Text accessibilityRole="header" style={styles.heading}>Nasıl bir yere gitmek istersin?</Text>
     <Text style={styles.description}>Ortamı, bütçeni ve varsa istediğin semti yaz. Venue, kayıtlı mekânlar arasından öneri bulsun.</Text>
     <TextInput accessibilityLabel="Mekân tercihin" value={preference} onChangeText={setPreference}
-      editable={!loading} maxLength={500} multiline placeholder={example} style={styles.input} />
-    <TouchableOpacity accessibilityRole="button" disabled={loading} onPress={() => setPreference(example)}>
-      <Text style={styles.example}>Örnek cümleyi kullan</Text>
-    </TouchableOpacity>
+      editable={!loading} maxLength={500} multiline placeholder={examples[0]} style={styles.input} />
+    {examples.map(text => <TouchableOpacity key={text} accessibilityRole="button" disabled={loading}
+      onPress={() => setPreference(text)}>
+      <Text style={styles.example}>{text}</Text>
+    </TouchableOpacity>)}
     <TouchableOpacity accessibilityRole="button" disabled={loading || preference.trim().length < 5}
       onPress={recommend} style={[styles.button, (loading || preference.trim().length < 5) && styles.disabled]}>
       {loading ? <ActivityIndicator color="#fff" accessibilityLabel="Öneriler hazırlanıyor" />
@@ -61,12 +69,15 @@ export default function VenueRecommendationScreen({ navigation }) {
     </TouchableOpacity>
     {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     {results?.length === 0 && <Text accessibilityLiveRegion="polite" style={styles.description}>
-      Bu tarife uyan bir mekân bulunamadı. Tercihini değiştirip yeniden deneyebilirsin.
+      {message || 'Bu tarife uyan bir mekân bulunamadı. Tercihini değiştirip yeniden deneyebilirsin.'}
     </Text>}
-    {results?.map(({ id, name, reason }) => <TouchableOpacity key={id} accessibilityRole="button"
+    {results?.map(({ id, name, reason, category, location, partial, unconfirmed, rating, reviewCount }) => <TouchableOpacity key={id} accessibilityRole="button"
       accessibilityLabel={name + ' mekân detayını aç'} style={styles.card} onPress={() => openVenue(id)}>
       <Text style={styles.venue}>{name} ›</Text>
+      {!!location && <Text style={styles.description}>{[category, location].filter(Boolean).join(' · ')}</Text>}
       <Text style={styles.description}>{reason}</Text>
+      {!!reviewCount && <Text style={styles.description}>{'★ ' + rating + ' · ' + reviewCount + ' değerlendirme'}</Text>}
+      {partial && !!unconfirmed?.length && <Text style={styles.partial}>Kısmi eşleşme · {unconfirmed.join(', ')} doğrulanamadı.</Text>}
     </TouchableOpacity>)}
   </ScrollView>;
 }
@@ -83,5 +94,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.55 },
   error: { color: '#B42318' },
   card: { backgroundColor: palette.roseTint, padding: 16, borderRadius: 14, gap: 5 },
+  partial: { color: palette.accentPressed, fontSize: 13, lineHeight: 19, marginTop: 3 },
   venue: { color: palette.accentPressed, fontWeight: '700', fontSize: 17 },
 });
