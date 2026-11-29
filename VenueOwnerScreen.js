@@ -357,6 +357,10 @@ const addGalleryPhoto = async (venue) => {
           />
         ))}
       </View>
+      <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('BlockedUsers')}
+        style={{ padding: 18 }}>
+        <Text style={{ color: '#9B1B4D', fontWeight: '700' }}>Engellenen hesaplar</Text>
+      </TouchableOpacity>
       <DeleteAccountSection business />
       </ScrollView>
     </KeyboardAvoidingView>

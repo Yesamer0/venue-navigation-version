@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import ContentReportsScreen from './ContentReportsScreen';
 import { supabase } from './supabase';
 import { deleteVenueAccount, signOutVenue } from './authService';
 import { businessSignupFields } from './businessSignup';
@@ -18,6 +19,7 @@ function normalizeCompanyName(value) {
 }
 
 export default function BusinessApplicationsScreen() {
+  const [showReports, setShowReports] = useState(false);
   const [section, setSection] = useState(0);
   const [search, setSearch] = useState('');
   const [applications, setApplications] = useState([]);
@@ -135,9 +137,14 @@ export default function BusinessApplicationsScreen() {
   const rows = applications.filter(({ status, details }) => sections[section].statuses.includes(status) &&
     (!query || [details.sign_name, details.legal_name].some((name) => normalizeCompanyName(name).includes(query))));
 
+  if (showReports) return <ContentReportsScreen onBack={() => setShowReports(false)} />;
+
   return <SafeAreaView style={styles.page}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={styles.title}>Başvurular</Text>
+      <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => setShowReports(true)}>
+        <Text style={styles.link}>İçerik şikâyetleri</Text>
+      </TouchableOpacity>
       <View style={styles.row}>
         <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => run(load)}><Text style={styles.link}>Yenile</Text></TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => run(signOutVenue)}><Text style={styles.link}>Çıkış yap</Text></TouchableOpacity>

@@ -1,6 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import ContentActions from './ContentActions';
 import { supabase } from './supabase';
 import ProfileLink from './ProfileLink';
 import MomentComments from './MomentComments';
@@ -107,9 +108,15 @@ export default function MomentFeed({ venueId = null, userId = null, navigation, 
           onOpen={openProfile} style={[s.username, post.kind === 'account' && { color: '#2563EB' }]} />
         <Text style={s.date}>{new Date(post.created_at).toLocaleDateString('tr-TR')}</Text>
       </View>
-      <TouchableOpacity onPress={() => { if (post.kind !== 'account') { setOpenedId(null); navigation.navigate('MomentPhoto', { path: post.storage_path }); } }} accessibilityRole="button" accessibilityLabel="Fotoğrafı büyüt">
+      <TouchableOpacity onPress={() => { if (post.kind !== 'account') { setOpenedId(null); navigation.navigate('MomentPhoto', { path: post.storage_path, contentId: post.id, authorId: post.user_id }); } }} accessibilityRole="button" accessibilityLabel="Fotoğrafı büyüt">
         <Image source={{ uri: post.kind === 'account' ? supabase.storage.from('venue-account').getPublicUrl(post.storage_path).data.publicUrl : photoUrl(post.storage_path) }} style={s.photo} resizeMode="cover" accessibilityLabel={post.caption || 'Mekân fotoğrafı'} />
       </TouchableOpacity>
+      <ContentActions kind={post.kind === 'account' ? 'account_photo' : 'moment'} contentId={post.id}
+        userId={post.user_id} isMine={post.is_mine} onBlocked={() => {
+          setOpenedId(null);
+          setPosts(current => current.filter(row => row.user_id !== post.user_id));
+          loadRef.current();
+        }} />
       {post.venue_name ? <Text style={s.venue}>📍 {post.venue_name}</Text> : null}
       {post.caption ? <Text style={s.caption}>{post.caption}</Text> : null}
       {post.kind === 'account' ? <View><Text style={s.ownerLabel}>{post.pinned_at ? '📌 Sabit · ' : ''}Mekân sahibinin paylaşımı</Text>{isVenueOwner && <TouchableOpacity accessibilityRole="button" onPress={() => pin(post)}><Text style={s.link}>{post.pinned_at ? 'Sabitlemeyi kaldır' : '📌 Sabitle (en fazla 3)'}</Text></TouchableOpacity>}</View> : <>

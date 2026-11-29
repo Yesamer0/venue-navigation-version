@@ -20,6 +20,7 @@ import { useAuth } from './AuthProvider';
 import { styles } from './styles';
 import { useFocusEffect } from '@react-navigation/native';
 import VenueMoments from './VenueMoments';
+import ContentActions from './ContentActions';
 import ProfileLink from './ProfileLink';
 import MomentFeed from './MomentFeed';
 import MenuPhotoImport from './MenuPhotoImport';
@@ -1293,7 +1294,7 @@ const taggedPhotos = venuePhotos.filter(
       {activeMainTab === 'photos' ? null : (activeMainTab === 'menu' || activeMainTab === 'accountphotos') ? (
         <ScrollView ref={accountPager} scrollEnabled={activeMainTab === 'menu'} keyboardShouldPersistTaps="handled" horizontal pagingEnabled directionalLockEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: activeMainTab === 'accountphotos' ? pageWidth : 0, y: 0 }} onMomentumScrollEnd={event => setActiveMainTab(Math.round(event.nativeEvent.contentOffset.x / pageWidth) === 0 ? 'menu' : 'accountphotos')}>
         {menuContent}
-        <View style={{ width: pageWidth }}><VenueAccountPhotos venue={item} onOpenProfile={openProfile} isOwner={isOwner} active={activeMainTab === 'accountphotos'} legacyPhotos={officialPhotos} onDeleteLegacy={handleDeletePhoto} />
+        <View style={{ width: pageWidth }}><VenueAccountPhotos venue={item} onOpenProfile={openProfile} isOwner={isOwner} active={activeMainTab === 'accountphotos'} legacyPhotos={officialPhotos} onDeleteLegacy={handleDeletePhoto} onBlockAuthor={fetchVenuePhotos} />
           {activeMainTab === 'accountphotos' && (
             <VenueMoments venue={item} isCheckedIn={isCheckedIn} navigation={navigation} canPublish={!isVenueAccount} showFeed feedLayout="gallery" onRestrictedAction={onRestrictedAction} onShowPhotos={() => setActiveMainTab('accountphotos')} />
           )}
@@ -1355,6 +1356,10 @@ const taggedPhotos = venuePhotos.filter(
                     <Text style={{ color: '#FFD700' }}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</Text>
                   </View>
                   {review.comment ? <Text style={{ color: '#555', fontSize: 14 }}>{review.comment}</Text> : null}
+                  <ContentActions kind="review" contentId={review.id} userId={review.user_id} onBlocked={() => {
+                    setReviews(current => current.filter(row => row.user_id !== review.user_id));
+                    fetchReviews();
+                  }} />
                 </View>
               ))}
             </View>
@@ -1494,6 +1499,7 @@ const taggedPhotos = venuePhotos.filter(
                         </TouchableOpacity>
                       )}
                     </TouchableOpacity>
+                    <ContentActions kind="venue_photo" contentId={photo.id} userId={photo.user_id} onBlocked={fetchVenuePhotos} />
                   </View>
                 );
               })}

@@ -705,6 +705,10 @@ const handleCreateCollection = async () => {
         <MomentFeed userId={profileUserId} navigation={navigation} />
       </View> : null}
 
+      <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('BlockedUsers')}
+        style={{ padding: 18 }}>
+        <Text style={{ color: '#9B1B4D', fontWeight: '700' }}>Engellenen hesaplar</Text>
+      </TouchableOpacity>
       <DeleteAccountSection />
       </ScrollView>
     </KeyboardAvoidingView>

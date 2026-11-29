@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import ProfileLink from './ProfileLink';
+import ContentActions from './ContentActions';
 import { supabase } from './supabase';
 
 export default function MomentComments({ momentId, onRestrictedAction, onOpenProfile }) {
@@ -82,6 +83,11 @@ export default function MomentComments({ momentId, onRestrictedAction, onOpenPro
         <ProfileLink userId={comment.user_id} label={`@${comment.username}`} onOpen={onOpenProfile}
           style={{ color: '#9B1B4D', fontWeight: '700' }} />
         <Text style={{ color: '#333', lineHeight: 21, marginTop: 6 }}>{comment.body}</Text>
+        <ContentActions kind="comment" contentId={comment.id} userId={comment.user_id}
+          isMine={comment.is_mine} onBlocked={() => {
+            setComments(current => current.filter(row => row.user_id !== comment.user_id));
+            loadRef.current();
+          }} />
         {!onRestrictedAction && comment.is_mine && <TouchableOpacity accessibilityRole="button" onPress={() => remove(comment)}><Text style={{ color: '#777', paddingTop: 10 }}>Yorumumu sil</Text></TouchableOpacity>}
       </View>)}
       {loading && <ActivityIndicator color="#9B1B4D" />}

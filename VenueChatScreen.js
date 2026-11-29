@@ -10,6 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import * as Location from 'expo-location';
+import ContentActions from './ContentActions';
 import { supabase } from './supabase';
 import ProfileLink from './ProfileLink';
 import { palette } from './theme';
@@ -495,6 +496,11 @@ const removePresence = async (userId) => {
       >
         {messageTime}
       </Text>
+      <ContentActions kind="message" contentId={msg.id} isMine={isMine}
+        userId={msg.is_anonymous ? null : msg.author_id} onBlocked={() => {
+          setMessages(current => current.filter(message => message.author_id !== msg.author_id));
+          fetchMessages(false);
+        }} />
     </View>
   );
 }}

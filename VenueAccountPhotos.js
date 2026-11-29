@@ -3,10 +3,11 @@ import { View, Text, Image, TouchableOpacity, TextInput, ActivityIndicator, Aler
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import ProfileLink from './ProfileLink';
+import ContentActions from './ContentActions';
 import { supabase } from './supabase';
 import { decodePhoto } from './momentApi';
 
-export default function VenueAccountPhotos({ venue, isOwner, legacyPhotos = [], onDeleteLegacy, onOpenProfile, active = true }) {
+export default function VenueAccountPhotos({ venue, isOwner, legacyPhotos = [], onDeleteLegacy, onBlockAuthor, onOpenProfile, active = true }) {
   const [photos, setPhotos] = useState([]);
   const [galleryWidth, setGalleryWidth] = useState(0);
   const [selected, setSelected] = useState(null);
@@ -137,6 +138,14 @@ export default function VenueAccountPhotos({ venue, isOwner, legacyPhotos = [], 
           onOpenProfile(userId);
         }} style={{ color: '#fff', fontWeight: '700', padding: 12 }} />}
         <Text style={{ color: '#fff', padding: 12 }}>{opened?.caption}</Text>
+        {opened && <View style={{ backgroundColor: '#FFF8FB', paddingHorizontal: 12, borderRadius: 12 }}>
+          <ContentActions kind={opened.legacy ? 'venue_photo' : 'account_photo'} contentId={opened.id}
+            userId={authorId(opened)} onBlocked={() => {
+              setOpened(null);
+              onBlockAuthor?.();
+              load();
+            }} />
+        </View>}
       </View>
     </Modal>
   </View>;

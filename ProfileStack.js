@@ -2,6 +2,7 @@ import React from 'react';
 import { createStackNavigator } from '@react-navigation/stack';
 import { palette } from './theme';
 
+import BlockedUsersScreen from './BlockedUsersScreen';
 import ProfileOrVenueScreen from './ProfileOrVenueScreen';
 import DetailsScreen from './DetailsScreen';
 import AddVenueScreen from './AddVenueScreen';
@@ -25,6 +26,7 @@ export default function ProfileStack() {
       }}
     >
       <Stack.Screen name="ProfileMain" component={ProfileOrVenueScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="BlockedUsers" component={BlockedUsersScreen} options={{ title: 'Engellenen hesaplar' }} />
       <Stack.Screen name="PublicProfile" component={PublicProfileScreen} options={{ title: 'Profil' }} />
       <Stack.Screen name="MomentPhoto" component={MomentPhotoScreen} options={{ title: 'Fotoğraf' }} />
       <Stack.Screen name="Details" component={DetailsScreen} options={{ headerShown: false }} />
