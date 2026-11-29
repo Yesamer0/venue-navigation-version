@@ -123,11 +123,6 @@ export default function DetailsScreen({ route, navigation, guest = false }) {
   }, [activeMainTab, pageWidth]);
   const [activeMenuGroup, setActiveMenuGroup] = useState('yiyecek');
 
-  // --- Koleksiyonlar ---
-  const [collections, setCollections] = useState([]);
-  const [showCollections, setShowCollections] = useState(false);
-  const [loadingCollections, setLoadingCollections] = useState(false);
-
   // --- Canlı Durum ---
   const [liveCount, setLiveCount] = useState(0);
   const [loadingLiveCount, setLoadingLiveCount] = useState(true);
@@ -209,7 +204,6 @@ export default function DetailsScreen({ route, navigation, guest = false }) {
       // Kullanıcının bu mekanı daha önce favorileyip favorilemediğini kontrol et
       // Kullanıcının bu mekanı daha önce favorileyip favorilemediğini kontrol et
 await fetchFavoriteStatus(authUser.id);
-await fetchCollections(authUser.id);
 await fetchCheckInStatus(authUser.id);
 
 } catch (err) {
@@ -244,67 +238,6 @@ await fetchCheckInStatus(authUser.id);
       console.log('Favori kontrol hatası:', err);
     }
   };
-
-  const fetchCollections = async (userId) => {
-    setLoadingCollections(true);
-
-    try {
-      const { data, error } = await supabase
-        .from('collections')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.log('Koleksiyonlar çekilemedi:', JSON.stringify(error, null, 2));
-        return;
-      }
-
-      setCollections(data || []);
-    } catch (err) {
-      console.log('Koleksiyon yükleme hatası:', err);
-    } finally {
-      setLoadingCollections(false);
-    }
-  };
-  const handleAddToCollection = async (collectionId) => {
-  if (!currentUser) {
-    alert('Koleksiyona eklemek için giriş yapmalısınız.');
-    return;
-  }
-
-  try {
-    const { error } = await supabase
-      .from('collection_venues')
-      .insert([
-        {
-          collection_id: collectionId,
-          venue_id: item.id,
-        },
-      ]);
-
-    if (error) {
-      if (error.code === '23505') {
-        alert('Bu mekan zaten bu koleksiyonda.');
-      } else {
-        console.log(
-          'Koleksiyona ekleme hatası:',
-          JSON.stringify(error, null, 2)
-        );
-
-        alert('Mekan koleksiyona eklenemedi.');
-      }
-
-      return;
-    }
-
-    setShowCollections(false);
-    alert('Mekan koleksiyona eklendi.');
-
-  } catch (err) {
-    console.log('Koleksiyona ekleme hatası:', err);
-  }
-};
 
   const handleToggleFavorite = async () => {
     if (!currentUser) {
@@ -1112,89 +1045,6 @@ const taggedPhotos = venuePhotos.filter(
           )}
         </TouchableOpacity>
 
-        {/* 📁 Koleksiyona Kaydet Butonu */}
-        <TouchableOpacity
-          onPress={onRestrictedAction || (() => setShowCollections(!showCollections))}
-          style={{
-            position: 'absolute',
-            top: 60,
-            right: 15,
-            backgroundColor: palette.accentPressed,
-            paddingVertical: 8,
-            paddingHorizontal: 12,
-            borderRadius: 18,
-          }}
-        >
-          <Text
-            style={{
-              color: '#fff',
-              fontSize: 12,
-              fontWeight: '600',
-            }}
-          >
-            📁 Koleksiyona Kaydet
-          </Text>
-        </TouchableOpacity>
-
-        {/* 📁 Açılan Koleksiyon Listesi */}
-        {showCollections && (
-          <View
-            style={{
-              position: 'absolute',
-              top: 105,
-              right: 15,
-              width: 190,
-              backgroundColor: '#fff',
-              borderRadius: 12,
-              padding: 10,
-              zIndex: 20,
-              elevation: 5,
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 13,
-                fontWeight: 'bold',
-                color: '#DB7093',
-                marginBottom: 8,
-              }}
-            >
-              Koleksiyon Seç
-            </Text>
-
-            {loadingCollections ? (
-              <ActivityIndicator size="small" color="#FF69B4" />
-            ) : collections.length === 0 ? (
-              <Text style={{ fontSize: 12, color: '#999' }}>
-                Henüz koleksiyonun yok.
-              </Text>
-            ) : (
-              collections.map((collection) => (
-                <TouchableOpacity
-                  key={collection.id}
-                  onPress={() => handleAddToCollection(collection.id)}
-                  style={{
-                    backgroundColor: '#FFF0F5',
-                    paddingVertical: 9,
-                    paddingHorizontal: 10,
-                    borderRadius: 8,
-                    marginBottom: 6,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: '#DB7093',
-                      fontSize: 12,
-                      fontWeight: '600',
-                    }}
-                  >
-                    📁 {collection.name}
-                  </Text>
-                </TouchableOpacity>
-              ))
-            )}
-          </View>
-        )}
       </View>
 
       {/* ===== BAŞLIK BÖLÜMÜ ===== */}
