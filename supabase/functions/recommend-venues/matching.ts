@@ -55,6 +55,7 @@ const signals: Record<Trait, RegExp> = {
 };
 const food: Trait[] = ['coffee', 'dessert', 'meal', 'breakfast'];
 const strict = new Set<Trait>(['wifi', 'outdoor']);
+const atmosphere = new Set<Trait>(['quiet', 'colorful', 'lively', 'study']);
 
 function isMenuProduct(item: MenuItem) {
   const name = normalize(item.name);
@@ -152,6 +153,7 @@ function traitEvidence(venue: Venue, trait: Trait): Evidence {
   }
   const description = normalize(venue.description);
   if (trait === 'quiet' && /\b(gurultulu\w*|sakin degil|sessiz degil)\b/.test(description)) return no();
+  if (trait === 'colorful' && /\b(renksiz\w*|renkli degil)\b/.test(description)) return no();
   if (food.includes(trait)) {
     const match = venue.menu.find(item => isMenuProduct(item) && signals[trait].test(normalize(item.name + ' ' + (item.category || ''))));
     if (match) return yes('menüde ' + match.name, 4);
@@ -169,6 +171,7 @@ export function rankVenues(venues: Venue[], intent: RequestIntent, preference: s
   const explicitMention = catalog.some(venue => normalized.includes(normalize(venue.name)));
   const selected = catalog.flatMap(venue => {
     const matched: string[] = [];
+    const category = categoryOf(venue);
     const unconfirmed: string[] = [];
     let score = 0;
     let missingRequired = 0;
@@ -183,7 +186,7 @@ export function rankVenues(venues: Venue[], intent: RequestIntent, preference: s
     if (isNamed) add('istediğin mekân', 12);
 
     if (intent.category) {
-      if (categoryOf(venue) !== normalize(intent.category)) return [];
+      if (category !== normalize(intent.category)) return [];
       add(venue.category || intent.category, 3);
     }
     if (intent.area) {
@@ -202,7 +205,7 @@ export function rankVenues(venues: Venue[], intent: RequestIntent, preference: s
     for (const trait of intent.traits) {
       const evidence = traitEvidence(venue, trait);
       if (evidence.state === 'yes') add(evidence.label, evidence.strength);
-      else if (evidence.state === 'no' && strict.has(trait)) return [];
+      else if (evidence.state === 'no' && (strict.has(trait) || atmosphere.has(trait))) return [];
       else unknown(labels[trait], strict.has(trait));
     }
 
@@ -223,6 +226,13 @@ export function rankVenues(venues: Venue[], intent: RequestIntent, preference: s
       if (tier !== null && (intent.budgetTier === 1 ? tier > 1 : tier !== intent.budgetTier)) return [];
       if (tier !== null) add('kayıtlı fiyat seviyesi ' + '₺'.repeat(tier), 5);
       else unknown('fiyat seviyesi', true);
+    }
+    // Missing ambience descriptions can still yield a clearly labelled catalog alternative.
+    if (!matched.length && !missingRequired && intent.traits.length > 0 &&
+      intent.traits.every(trait => atmosphere.has(trait)) &&
+      (category === 'kafe' || category === 'restoran')) {
+      const label = category === 'kafe' ? 'Katalogda kayıtlı kafe' : 'Katalogda kayıtlı restoran';
+      add(venue.location ? label + ' · ' + venue.location : label, category === 'kafe' ? 1 : 0);
     }
     if (!matched.length) return [];
     const partial = unconfirmed.length > 0;

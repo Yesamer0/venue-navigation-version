@@ -33,7 +33,16 @@ assert.equal(localIntent('Kahve için bütçem 150').maxPrice, 150);
 assert.equal(localIntent('Kahveye 150 lirayı geçmesin').maxPrice, 150);
 
 const vibe = 'Sakin ama renkli bir yere gitmek istiyorum.';
-assert.equal(rank(vibe, [eligible]).length, 0);
+const vibeFallback = rank(vibe, [eligible]);
+assert.equal(vibeFallback[0].partial, true);
+assert.deepEqual(Array.from(vibeFallback[0].unconfirmed), ['sakin ortam', 'renkli ortam']);
+assert.match(vibeFallback[0].reason, /Katalogda kayıtlı kafe/);
+const colorful = cafe({ id: 'color', name: 'Renkli Köşe', description: 'Renkli dekoru olan kafe.' });
+assert.deepEqual(rank(vibe, [eligible, colorful]).map(item => item.id), ['color', 'good']);
+assert.deepEqual(Array.from(rank(vibe, [colorful])[0].unconfirmed), ['sakin ortam']);
+const loud = cafe({ id: 'loud', name: 'Sesli Kafe', description: 'Gürültülü ve renkli bir ortam.' });
+assert.equal(rank(vibe, [loud]).length, 0);
+assert.equal(rank(vibe + ' 100 TL bütçem var.', [duplicate]).length, 0);
 const quiet = cafe({ ...eligible, description: 'Sakin ve renkli dekorlu bir ortam.' });
 assert.equal(rank(vibe, [quiet])[0].partial, false);
 
