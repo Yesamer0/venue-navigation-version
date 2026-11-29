@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useState } from 'react';
+import React, { useEffect, useCallback, useRef, useState } from 'react';
 import { 
   View, 
   Text, 
@@ -7,9 +7,11 @@ import {
   ScrollView,
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  Alert
 } from 'react-native';
 import { supabase } from './supabase';
+import { getFreshLocation } from './deviceLocation';
 import VenueEvents from './VenueEvents';
 import VenueCampaign from './VenueCampaign';
 import { signOutVenue } from './authService';
@@ -25,6 +27,9 @@ export default function VenueOwnerScreen({ navigation }) {
   const [loadingVenues, setLoadingVenues] = useState(true);
   const [announcementVenueId, setAnnouncementVenueId] = useState(null);
   const [announcementRevision, setAnnouncementRevision] = useState(0);
+  const [locatingVenueId, setLocatingVenueId] = useState(null);
+  const locationLock = useRef(false);
+
   
   useFocusEffect(useCallback(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -52,6 +57,40 @@ export default function VenueOwnerScreen({ navigation }) {
     setLoadingVenues(false);
   };
 
+
+  const saveVenueLocation = async venue => {
+    if (locationLock.current) return;
+    locationLock.current = true;
+    setLocatingVenueId(venue.id);
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user || user.id !== venue.owner_id) throw new Error('Mekân sahibi hesabıyla giriş yap.');
+      const { coords: { latitude, longitude } } = await getFreshLocation();
+      const { data, error } = await supabase.from('venues').update({ latitude, longitude })
+        .eq('id', venue.id).eq('owner_id', user.id).is('closed_at', null)
+        .select('id, latitude, longitude').single();
+      if (error || !data) throw error || new Error('Konum kaydedilemedi.');
+      setMyVenues(current => current.map(row => row.id === venue.id ? { ...row, ...data } : row));
+      alert('Mekânın konumu kaydedildi.');
+    } catch (error) {
+      alert(error.message || 'Mekân konumu kaydedilemedi.');
+    } finally {
+      locationLock.current = false;
+      setLocatingVenueId(null);
+    }
+  };
+
+  const confirmVenueLocation = venue => {
+    const message = 'Şu an mekânda mısın? Telefonunun konumu bu mekânın herkese açık harita noktası olarak kaydedilecek.';
+    if (Platform.OS === 'web') {
+      if (window.confirm(message)) void saveVenueLocation(venue);
+      return;
+    }
+    Alert.alert('Mekân konumunu kaydet', message, [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Konumu kaydet', onPress: () => void saveVenueLocation(venue) },
+    ]);
+  };
 
   const pickVenueImage = async (venue) => {
   try {
@@ -287,6 +326,14 @@ const addGalleryPhoto = async (venue) => {
             <View key={venue.id} style={styles.venueCard}>
               <Text style={styles.venueCardName} numberOfLines={1}>{venue.name}</Text>
               <Text style={styles.venueCardCategory}>{venue.category || 'Kategori yok'}</Text>
+              {(venue.latitude == null || venue.longitude == null || (Number(venue.latitude) === 0 && Number(venue.longitude) === 0)) && (
+                <TouchableOpacity accessibilityRole="button" disabled={locatingVenueId !== null}
+                  onPress={() => confirmVenueLocation(venue)} style={[styles.manageButton, { marginTop: 7 }]}>
+                  <Text style={styles.manageButtonText}>
+                    {locatingVenueId === venue.id ? 'Konum alınıyor…' : 'Mekân konumunu kaydet'}
+                  </Text>
+                </TouchableOpacity>
+              )}
               <View
   style={{
     flexDirection: 'row',

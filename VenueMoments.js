@@ -13,6 +13,8 @@ export default function VenueMoments({ venue, isCheckedIn, navigation, canPublis
   const [verified, setVerified] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const lock = useRef(false);
+  const missingLocation = venue.latitude == null || venue.longitude == null ||
+    (Number(venue.latitude) === 0 && Number(venue.longitude) === 0);
 
   const pick = async (camera = false) => {
     if (lock.current || !canPublish || !isCheckedIn) return;
@@ -104,7 +106,9 @@ export default function VenueMoments({ venue, isCheckedIn, navigation, canPublis
           <TouchableOpacity disabled={busy} onPress={() => pick(false)} style={{ padding: 12, backgroundColor: '#FFEAF2', borderRadius: 12 }}><Text style={{ color: '#9B1B4D' }}>Fotoğraf ekle</Text></TouchableOpacity>
           <TouchableOpacity disabled={busy} onPress={() => pick(true)} style={{ padding: 12, backgroundColor: '#FFEAF2', borderRadius: 12 }}><Text style={{ color: '#9B1B4D' }}>Fotoğraf çek</Text></TouchableOpacity>
         </View>
-      </> : <Text style={{ color: '#777', marginTop: 10 }}>Mekândaysan yukarıdaki “Buradayım” düğmesiyle konumunu doğrula; fotoğraf paylaşma alanı açılacak.</Text>}
+      </> : <Text style={{ color: '#777', marginTop: 10 }}>{missingLocation
+        ? 'Bu mekânın harita konumu henüz eklenmedi. Konum eklendiğinde check-in yapıp fotoğraf paylaşabilirsin.'
+        : 'Mekândaysan yukarıdaki “Buradayım” düğmesiyle konumunu doğrula. Fotoğraf paylaşma alanı açılacak.'}</Text>}
       {selected ? <View style={{ marginTop: 14 }}>
         <Image source={{ uri: selected.uri }} style={{ width: '100%', height: 220, borderRadius: 14 }} />
         {verified ? <Text style={{ color: '#15803D', marginTop: 8 }}>Konum doğrulandı</Text> : null}
