@@ -329,7 +329,10 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
           <TouchableOpacity accessibilityRole="button" onPress={onSignIn} style={localStyles.headerAction}>
             <Text style={localStyles.headerActionText}>Giriş yap</Text>
           </TouchableOpacity>
-        ) : <Text style={localStyles.wordmark}>Venue</Text>}
+        ) : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Yapay zekâyla mekân önerisi al"
+          onPress={() => navigation.navigate('VenueRecommendation')} style={localStyles.recommendationButton}>
+          <Text style={localStyles.headerActionText}>Öneri</Text>
+        </TouchableOpacity>}
       </View>
       <View style={localStyles.searchSection}>
         <View style={localStyles.searchBar}>
@@ -701,6 +704,14 @@ const localStyles = StyleSheet.create({
   },
   brand: { fontSize: 32, fontWeight: '800', color: palette.ink, letterSpacing: -1 },
   wordmark: { fontFamily: 'Chewy_400Regular', fontSize: 25, color: palette.accent },
+  recommendationButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: palette.roseTint,
+  },
   headerAction: {
     minHeight: 44,
     justifyContent: 'center',

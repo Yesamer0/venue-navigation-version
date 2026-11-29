@@ -443,3 +443,7 @@ verify_jwt = false
 
 [functions.delete-account]
 verify_jwt = false
+
+[functions.recommend-venues]
+# The handler validates the user's JWT before querying venues or Gemini.
+verify_jwt = false

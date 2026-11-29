@@ -3,6 +3,7 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { palette } from './theme';
 
 import HomeScreen from './HomeScreen';
+import VenueRecommendationScreen from './VenueRecommendationScreen';
 import DetailsScreen from './DetailsScreen';
 import VenueChatScreen from './VenueChatScreen';
 import PublicProfileScreen from './PublicProfileScreen';
@@ -32,6 +33,7 @@ export default function HomeStack({ navigation, guest = false }) {
         <Stack.Screen name="MomentPhoto" component={MomentPhotoScreen} options={{ title: 'Fotoğraf' }} />
       </> : <>
         <Stack.Screen name="HomeMain" component={HomeScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="VenueRecommendation" component={VenueRecommendationScreen} options={{ title: 'Öneri' }} />
         <Stack.Screen name="PublicProfile" component={PublicProfileScreen} options={{ title: 'Profil' }} />
         <Stack.Screen name="MomentPhoto" component={MomentPhotoScreen} options={{ title: 'Fotoğraf' }} />
         <Stack.Screen name="Details" component={DetailsScreen} options={{ headerShown: false }} />
