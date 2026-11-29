@@ -284,6 +284,10 @@ export default function AuthScreen({ navigation }) {
           </View>
         )}
 
+        {isApplication && <Text style={styles.fieldLabel}>Başvuru bilgilerini yetkili yöneticiler inceler. Takip kodunu özel tut.</Text>}
+        <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('Privacy')} style={{ marginBottom: 14 }}>
+          <Text style={styles.switchText}>Gizlilik ve veri kullanımı</Text>
+        </TouchableOpacity>
         {!!formError && <Text accessibilityRole="alert" style={{ color: '#B42318', lineHeight: 21, marginBottom: 12 }}>{formError}</Text>}
         <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={handleAuth} disabled={loading}>
           {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{isApplication ? 'Başvuru Gönder' : isRegisterMode ? 'Kayıt Ol' : 'Giriş Yap'}</Text>}

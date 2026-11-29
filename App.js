@@ -11,6 +11,7 @@ import * as Notifications from 'expo-notifications';
 import AuthScreen from './AuthScreen';
 import BusinessApplicationsScreen from './BusinessApplicationsScreen';
 import PasswordRecoveryScreen from './PasswordRecoveryScreen';
+import PrivacyScreen from './PrivacyScreen';
 import MainTabs from './MainTabs';
 import HomeStack from './HomeStack';
 import { AuthProvider, useAuth } from './AuthProvider';
@@ -50,6 +51,8 @@ function RootNavigator() {
         <Stack.Screen name="PasswordRecovery" component={PasswordRecoveryScreen} />
         <Stack.Screen name="Guest">{props => <HomeStack {...props} guest />}</Stack.Screen>
       </>}
+      <Stack.Screen name="Privacy" component={PrivacyScreen}
+        options={{ headerShown: true, title: 'Gizlilik', headerTintColor: '#9B1B4D' }} />
     </Stack.Navigator>
   </NavigationContainer>;
 }

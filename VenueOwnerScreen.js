@@ -361,6 +361,9 @@ const addGalleryPhoto = async (venue) => {
         style={{ padding: 18 }}>
         <Text style={{ color: '#9B1B4D', fontWeight: '700' }}>Engellenen hesaplar</Text>
       </TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('Privacy')} style={{ padding: 18 }}>
+        <Text style={{ color: '#9B1B4D', fontWeight: '700' }}>Gizlilik ve veri kullanımı</Text>
+      </TouchableOpacity>
       <DeleteAccountSection business />
       </ScrollView>
     </KeyboardAvoidingView>

@@ -326,9 +326,14 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
       <View style={localStyles.header}>
         <Text style={localStyles.brand} accessibilityRole="header">Keşfet</Text>
         {guest ? (
-          <TouchableOpacity accessibilityRole="button" onPress={onSignIn} style={localStyles.headerAction}>
-            <Text style={localStyles.headerActionText}>Giriş yap</Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('Privacy')} style={localStyles.headerAction}>
+              <Text style={localStyles.headerActionText}>Gizlilik</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" onPress={onSignIn} style={localStyles.headerAction}>
+              <Text style={localStyles.headerActionText}>Giriş yap</Text>
+            </TouchableOpacity>
+          </View>
         ) : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Yapay zekâyla mekân önerisi al"
           onPress={() => navigation.navigate('VenueRecommendation')} style={localStyles.recommendationButton}>
           <Text style={localStyles.headerActionText}>Öneri</Text>
