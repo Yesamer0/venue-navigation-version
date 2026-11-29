@@ -25,6 +25,7 @@ import ProfileLink from './ProfileLink';
 import MomentFeed from './MomentFeed';
 import MenuPhotoImport from './MenuPhotoImport';
 import VenueAccountPhotos from './VenueAccountPhotos';
+import VenueEvents from './VenueEvents';
 import VenueCampaign from './VenueCampaign';
 import { getMenuGroup, groupMenuCategories } from './menuGrouping';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -67,14 +68,21 @@ function SectionStatus({ loading, message, onRetry }) {
 }
 
 export default function DetailsScreen({ route, navigation, guest = false }) {
-  const { item, openCampaign } = route.params;
+  const { item, openCampaign, openEventId } = route.params;
   const detailScroll = useRef(null);
-  const didRevealCampaign = useRef(false);
+  const didReveal = useRef(false);
+  const eventOffset = useRef({ section: null, card: null });
 
-  const revealCampaign = ({ nativeEvent: { layout } }) => {
-    if (!openCampaign || didRevealCampaign.current || !detailScroll.current) return;
-    didRevealCampaign.current = true;
-    detailScroll.current.scrollTo({ y: Math.max(0, layout.y - 12), animated: false });
+  const revealAt = y => {
+    if (didReveal.current || !detailScroll.current) return;
+    didReveal.current = true;
+    requestAnimationFrame(() => detailScroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: false }));
+  };
+
+  const revealEvent = part => ({ nativeEvent: { layout } }) => {
+    eventOffset.current[part] = layout.y;
+    const { section, card } = eventOffset.current;
+    if (section !== null && card !== null) revealAt(section + card);
   };
   const publicDemo = route.params.publicDemo === true;
   const readOnly = guest || publicDemo;
@@ -1257,9 +1265,12 @@ const taggedPhotos = venuePhotos.filter(
         </View>
       </View>
 
-      <View style={{ paddingHorizontal: 16 }} onLayout={openCampaign ? revealCampaign : undefined}>
+      <View style={{ paddingHorizontal: 16 }} onLayout={openCampaign ? event => revealAt(event.nativeEvent.layout.y) : undefined}>
         <VenueCampaign key={`campaign-${item.id}`} venueId={item.id} ownerPreview={isOwner} initiallyExpanded={openCampaign} />
         {isOwner && <MenuPhotoImport key={`menu-import-${item.id}`} venueId={item.id} canManage onImported={fetchMenuItems} />}
+      </View>
+      <View style={{ paddingHorizontal: 16 }} onLayout={openEventId ? revealEvent('section') : undefined}>
+        <VenueEvents venueId={item.id} isOwner={isOwner} onRestrictedAction={onRestrictedAction} featuredEvent={openEventId} onFeaturedLayout={openEventId ? revealEvent('card') : undefined} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingBottom: 16 }}>
         {[['menu', 'Menü'], ['accountphotos', 'Fotoğraflar'], ['photos', 'Ziyaretçiler'], ['reviews', 'Yorumlar']].map(([key, label]) => (

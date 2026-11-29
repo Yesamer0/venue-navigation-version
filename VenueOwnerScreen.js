@@ -10,6 +10,7 @@ import {
   Platform
 } from 'react-native';
 import { supabase } from './supabase';
+import VenueEvents from './VenueEvents';
 import VenueCampaign from './VenueCampaign';
 import { signOutVenue } from './authService';
 import DeleteAccountSection from './DeleteAccountSection';
@@ -330,6 +331,7 @@ const addGalleryPhoto = async (venue) => {
 >
   <Text style={styles.manageButtonText}>Duyuru oluştur</Text>
 </TouchableOpacity>
+              <VenueEvents venueId={venue.id} manage />
               {announcementVenueId === venue.id && (
                 <VenueCampaign
                   venueId={venue.id}

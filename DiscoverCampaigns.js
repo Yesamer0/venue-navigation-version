@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from './supabase';
+import { formatEventTime } from './VenueEvents';
 import { palette } from './theme';
 
 export default function DiscoverCampaigns({ navigation }) {
@@ -22,7 +23,7 @@ export default function DiscoverCampaigns({ navigation }) {
       if (fetching) return;
       fetching = true;
       try {
-        const { data, error } = await supabase.rpc('list_discover_campaigns');
+        const { data, error } = await supabase.rpc('list_discover_highlights');
         if (error) throw error;
         if (active) {
           setCampaigns(data || []);
@@ -40,14 +41,14 @@ export default function DiscoverCampaigns({ navigation }) {
     return () => { active = false; clearInterval(timer); };
   }, [retry]));
 
-  const openCampaign = async venueId => {
+  const openCampaign = async ({ venue_id: venueId, event_id: eventId }) => {
     if (opening.current) return;
     opening.current = true;
     setOpenError('');
     try {
       const { data, error } = await supabase.from('venues').select('*').eq('id', venueId).is('closed_at', null).maybeSingle();
       if (error || !data) throw new Error('Mekân açılamadı.');
-      if (navigation.isFocused()) navigation.navigate('Details', { item: data, openCampaign: true });
+      if (navigation.isFocused()) navigation.navigate('Details', eventId ? { item: data, openEventId: eventId } : { item: data, openCampaign: true });
     } catch {
       if (navigation.isFocused()) setOpenError('Mekân açılamadı. Yeniden dokunup deneyebilirsin.');
     } finally {
@@ -57,15 +58,15 @@ export default function DiscoverCampaigns({ navigation }) {
 
   if (!campaigns.length && !loadError) return null;
   return <View style={styles.section}>
-    <Text style={styles.heading} accessibilityRole="header">Kampanyalar</Text>
+    <Text style={styles.heading} accessibilityRole="header">Kampanyalar ve etkinlikler</Text>
     {!!campaigns.length && <ScrollView horizontal directionalLockEnabled showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.cards}>
-      {campaigns.map(campaign => <TouchableOpacity key={campaign.venue_id} accessibilityRole="button"
-        accessibilityLabel={campaign.venue_name + ', ' + campaign.title + ', kampanyayı aç'}
-        onPress={() => openCampaign(campaign.venue_id)} style={[styles.card, { width: cardWidth }]}>
+      {campaigns.map(campaign => <TouchableOpacity key={campaign.event_id || campaign.venue_id} accessibilityRole="button"
+        accessibilityLabel={campaign.venue_name + ', ' + campaign.title + (campaign.event_id ? ', etkinliği aç' : ', kampanyayı aç')}
+        onPress={() => openCampaign(campaign)} style={[styles.card, { width: cardWidth }]}>
         <View style={styles.imageArea}>
           {!!campaign.image_url && <Image style={styles.image} source={{ uri: campaign.image_url }} />}
-          <Text style={styles.status}>{campaign.is_active ? 'Yayında' : campaign.starts_on.split('-').reverse().join('.') + ' başlıyor'}</Text>
+          <Text style={styles.status}>{campaign.event_id ? formatEventTime(campaign.starts_at) : campaign.is_active ? 'Yayında' : campaign.starts_on.split('-').reverse().join('.') + ' başlıyor'}</Text>
         </View>
         <View style={styles.copy}>
           <Text style={styles.venue} numberOfLines={1}>{campaign.venue_name}</Text>
@@ -75,7 +76,7 @@ export default function DiscoverCampaigns({ navigation }) {
       </TouchableOpacity>)}
     </ScrollView>}
     {loadError && <TouchableOpacity accessibilityRole="button" onPress={() => setRetry(value => value + 1)}>
-      <Text style={styles.feedback}>Kampanyalar yenilenemedi. Tekrar dene.</Text>
+      <Text style={styles.feedback}>Kampanyalar ve etkinlikler yenilenemedi. Tekrar dene.</Text>
     </TouchableOpacity>}
     {!!openError && <Text accessibilityRole="alert" style={styles.feedback}>{openError}</Text>}
   </View>;

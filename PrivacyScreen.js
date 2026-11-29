@@ -13,7 +13,7 @@ const sections = [
   },
   {
     title: 'Sohbet, şikâyet ve engelleme',
-    text: 'Mekân sohbetinde aktif check-in yapan üyeler son üç saatin mesajlarını görebilir. Anonim gönderimde diğer katılımcılar takma adını görür. Gönderen hesabı sunucuda kayda bağlı kalır. Şikâyet gönderildiğinde yetkili yönetici şikâyet nedenini ve ilgili içeriği inceleyebilir. Engellediğin hesabın normal mesajları, yorumları ve fotoğraf paylaşımları uygulama içinde sana gösterilmez. Engellerini profilinden yönetebilirsin.',
+    text: 'Mekân sohbetinde aktif check-in yapan üyeler son üç saatin mesajlarını görebilir. Anonim gönderimde diğer katılımcılar takma adını görür. Gönderen hesabı sunucuda kayda bağlı kalır. Şikâyet gönderildiğinde yetkili yönetici şikâyet nedenini ve ilgili içeriği inceleyebilir. Engellediğin hesabın normal mesajları, yorumları ve fotoğraf paylaşımları uygulama içinde sana gösterilmez. Engellerini profilinden yönetebilirsin. Etkinliğe başvurursan kullanıcı adın ve başvuru kaydın etkinliği düzenleyen mekân sahibine görünür. Başvurunu etkinlik ekranından geri çekebilirsin.',
   },
   {
     title: 'İşletme başvuruları',
