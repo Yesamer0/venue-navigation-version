@@ -1,5 +1,6 @@
 import { palette } from './theme';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import * as ImagePicker from 'expo-image-picker';
 import { 
   View, 
   Text, 
@@ -9,16 +10,24 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
+  Alert,
   Image // EKLENDİ: Fotoğrafları göstermek için
 } from 'react-native';
 import { supabase } from './supabase';
 import { signOutVenue } from './authService';
 import DeleteAccountSection from './DeleteAccountSection';
 import MomentFeed from './MomentFeed';
+import { decodePhoto } from './momentApi';
+import { prepareVenuePhoto } from './prepareVenuePhoto';
+import { avatarBucket, avatarPath, getTravelerAvatar } from './travelerAvatar';
 
 export default function ProfileScreen({ navigation }) {
   const [username, setUsername] = useState('Kullanıcı');
   const [profileUserId, setProfileUserId] = useState(null);
+  const [avatarUri, setAvatarUri] = useState(null);
+  const [avatarReady, setAvatarReady] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const avatarLock = useRef(false);
   // --- Favori Mekanlar ---
   const [favoriteVenues, setFavoriteVenues] = useState([]);
   const [loadingFavorites, setLoadingFavorites] = useState(true);
@@ -32,6 +41,8 @@ export default function ProfileScreen({ navigation }) {
         data.user.email.split('@')[0];
 
       setUsername(currentUsername);
+      getTravelerAvatar(data.user.id)
+        .then(setAvatarUri).catch(() => {}).finally(() => setAvatarReady(true));
 
       // Kullanıcının favori mekanlarını getir
       fetchFavoriteVenues(data.user.id);
@@ -77,6 +88,37 @@ const fetchFavoriteVenues = async (userId) => {
     catch (failure) { alert(failure.message); }
   };
 
+  const changeAvatar = async (remove = false) => {
+    if (!profileUserId || !avatarReady || avatarLock.current) return;
+    avatarLock.current = true;
+    setAvatarBusy(true);
+    const bucket = supabase.storage.from(avatarBucket);
+    const path = avatarPath(profileUserId);
+    try {
+      if (remove) {
+        const { error } = await bucket.remove([path]);
+        if (error) throw error;
+        setAvatarUri(null);
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1, exif: false,
+      });
+      const asset = result.assets?.[0];
+      if (result.canceled || !asset) return;
+      const prepared = await prepareVenuePhoto(asset);
+      const { buffer, contentType } = decodePhoto(prepared.base64);
+      const { error } = await bucket.upload(path, buffer, { contentType, upsert: true, cacheControl: '0' });
+      if (error) throw error;
+      setAvatarUri(prepared.uri);
+    } catch {
+      Alert.alert('Profil fotoğrafı güncellenemedi', 'Bağlantını kontrol edip yeniden dene.');
+    } finally {
+      avatarLock.current = false;
+      setAvatarBusy(false);
+    }
+  };
+
   return (
     <KeyboardAvoidingView 
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
@@ -86,9 +128,9 @@ const fetchFavoriteVenues = async (userId) => {
       {/* Üst Kısım: Profil Kartı */}
       <View style={styles.headerContainer}>
         <View style={styles.avatarCircle}>
-          <Text style={styles.avatarLetter}>
+          {avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatarImage} /> : <Text style={styles.avatarLetter}>
             {username ? username.charAt(0).toUpperCase() : 'V'}
-          </Text>
+          </Text>}
         </View>
         <View style={styles.profileInfo}>
           <Text style={styles.usernameText}>@{username}</Text>
@@ -98,8 +140,16 @@ const fetchFavoriteVenues = async (userId) => {
           <Text style={styles.miniSignOutText}>Çıkış</Text>
         </TouchableOpacity>
       </View>
-
-
+      <View style={styles.avatarActions}>
+        <TouchableOpacity accessibilityRole="button" disabled={!avatarReady || avatarBusy} onPress={() => changeAvatar()}>
+          <Text style={styles.avatarAction}>{avatarUri ? 'Fotoğrafı değiştir' : 'Profil fotoğrafı ekle'}</Text>
+        </TouchableOpacity>
+        {avatarUri && <TouchableOpacity accessibilityRole="button" disabled={avatarBusy}
+          onPress={() => changeAvatar(true)}>
+          <Text style={styles.avatarAction}>Fotoğrafı kaldır</Text>
+        </TouchableOpacity>}
+        {avatarBusy && <ActivityIndicator color={palette.accent} />}
+      </View>
 
       {/* Favori Mekanlar */}
 <View style={styles.favoritesContainer}>
@@ -219,6 +269,9 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: 'bold',
   },
+  avatarImage: { width: 60, height: 60, borderRadius: 30 },
+  avatarActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, paddingHorizontal: 16 },
+  avatarAction: { color: palette.accentPressed, fontWeight: '700', paddingVertical: 10 },
   profileInfo: {
     flex: 1,
     marginLeft: 15,
