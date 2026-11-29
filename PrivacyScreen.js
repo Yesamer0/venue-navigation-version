@@ -5,11 +5,11 @@ import { palette } from './theme';
 const sections = [
   {
     title: 'Hesap ve profil',
-    text: 'E-posta adresin hesap açma, giriş ve şifre sıfırlama için kullanılır. Kullanıcı adın, yorumların ve paylaşmayı seçtiğin fotoğraflar görünebilir. Giriş yapan üyeler gezgin profilini açabilir. Misafirler, açık mekân sayfalarındaki fotoğrafları ve yorumları görebilir. E-posta adresin, şifren ve isteğe bağlı doğum gününün gün ve ayı diğer kullanıcılara gösterilmez.',
+    text: 'E-posta adresin hesap açma, giriş ve şifre sıfırlama için kullanılır. Kullanıcı adın, yorumların ve paylaşmayı seçtiğin fotoğraflar görünebilir. Giriş yapan üyeler gezgin profilini açabilir. Bir fotoğrafı beğenirsen paylaşan kişi kullanıcı adını Bildirimler’de görür. Misafirler, açık mekân sayfalarındaki fotoğrafları ve yorumları görebilir. E-posta adresin, şifren ve isteğe bağlı doğum gününün gün ve ayı diğer kullanıcılara gösterilmez.',
   },
   {
     title: 'Konum ve check-in',
-    text: 'Konum izni verirsen Venue, haritada yerini göstermek ve mekâna yakınlığını hesaplamak için GPS konumunu kullanır. Check-in, sohbet erişimi ve konuma bağlı fotoğraf paylaşımı için ölçüm sunucuda kontrol edilir. Check-in kaydında GPS koordinatların yerine hesap, mekân ve son check-in zamanı tutulur. Diğer üyeler, işletmeler ve misafirler mekândaki toplam sayıyı görür. İşletmenin haritada yayımladığı mekân konumu herkese açıktır. Konum iznini cihaz ayarlarından değiştirebilirsin.',
+    text: 'Konum izni verirsen Venue, haritada yerini göstermek ve mekâna yakınlığını hesaplamak için GPS konumunu kullanır. Check-in, sohbet erişimi ve konuma bağlı fotoğraf paylaşımı için ölçüm sunucuda kontrol edilir. Check-in kaydında GPS koordinatların yerine hesap, mekân ve son check-in zamanı tutulur. Diğer üyeler, işletmeler ve misafirler mekândaki toplam sayıyı görür. İşletmenin haritada yayımladığı mekân konumu herkese açıktır. Yakındaki duyuruları açarsan uygulama açıkken telefonun, konumunu mekânların harita noktalarıyla cihazda karşılaştırır. Bu özellik için telefon konumun sunucuya gönderilmez. Konum iznini cihaz ayarlarından değiştirebilirsin.',
   },
   {
     title: 'Sohbet, şikâyet ve engelleme',

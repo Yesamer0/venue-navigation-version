@@ -8,13 +8,15 @@ export function isFreshAccurateLocation(position, now = Date.now()) {
     Number.isFinite(position?.timestamp) && Math.abs(now - position.timestamp) <= 60000;
 }
 
-export async function getFreshLocation() {
+export async function getFreshLocation({ requestPermission = true } = {}) {
   let timer;
   try {
     // Permission/service checks can also stall on a physical device.
     return await Promise.race([
       (async () => {
-        const { status } = await Location.requestForegroundPermissionsAsync();
+        const { status } = await (requestPermission
+          ? Location.requestForegroundPermissionsAsync()
+          : Location.getForegroundPermissionsAsync());
         if (status !== 'granted') throw new Error('Konum izni gerekiyor.');
         if (!(await Location.hasServicesEnabledAsync())) throw new Error('Telefonunun konum hizmetlerini aç.');
         const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });

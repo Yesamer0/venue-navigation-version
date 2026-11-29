@@ -1,5 +1,9 @@
-import React from 'react';
-import { Text } from 'react-native';
+import React, { useEffect } from 'react';
+import { Platform, SafeAreaView, Text } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { useAuth } from './AuthProvider';
+import NotificationsScreen from './NotificationsScreen';
+import useNearbyNotifications from './useNearbyNotifications';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { palette } from './theme';
 
@@ -11,7 +15,22 @@ const Tab = createBottomTabNavigator();
 // Alt sekme menüsü: Ana Sayfa ve Profil arasında geçiş.
 // Profil sekmesi, kullanıcının rolüne göre (mekan sahibi / normal kullanıcı)
 // otomatik olarak doğru ekranı gösterir (bkz. ProfileOrVenueScreen.js).
-export default function MainTabs() {
+export default function MainTabs({ navigation }) {
+  const { session } = useAuth();
+  const userId = session?.user?.id;
+  const nearby = useNearbyNotifications(userId);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const listener = Notifications.addNotificationResponseReceivedListener(response => {
+      const data = response.notification.request.content.data;
+      if (data?.type === 'venue_nearby_highlight' && data.userId === userId) {
+        navigation.navigate('Main', { screen: 'NotificationsTab' });
+      }
+    });
+    return () => listener.remove();
+  }, [navigation, userId]);
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -39,6 +58,14 @@ export default function MainTabs() {
           ),
         }}
       />
+      <Tab.Screen name="NotificationsTab" options={{
+        tabBarLabel: 'Bildirimler',
+        tabBarIcon: ({ color, size }) => <Text style={{ fontSize: size ? size - 4 : 20, color }}>🔔</Text>,
+      }}>
+        {props => <SafeAreaView style={{ flex: 1, backgroundColor: palette.canvas }}>
+          <NotificationsScreen {...props} nearby={nearby} />
+        </SafeAreaView>}
+      </Tab.Screen>
       <Tab.Screen
         name="ProfileTab"
         component={ProfileStack}
