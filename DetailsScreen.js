@@ -67,7 +67,15 @@ function SectionStatus({ loading, message, onRetry }) {
 }
 
 export default function DetailsScreen({ route, navigation, guest = false }) {
-  const { item } = route.params;
+  const { item, openCampaign } = route.params;
+  const detailScroll = useRef(null);
+  const didRevealCampaign = useRef(false);
+
+  const revealCampaign = ({ nativeEvent: { layout } }) => {
+    if (!openCampaign || didRevealCampaign.current || !detailScroll.current) return;
+    didRevealCampaign.current = true;
+    detailScroll.current.scrollTo({ y: Math.max(0, layout.y - 12), animated: false });
+  };
   const publicDemo = route.params.publicDemo === true;
   const readOnly = guest || publicDemo;
   const { profile } = useAuth();
@@ -1046,7 +1054,7 @@ const taggedPhotos = venuePhotos.filter(
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: palette.canvas }}>
-    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 36 }}>
+    <ScrollView ref={detailScroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 36 }}>
       {/* ===== ÜST KISIM ===== */}
       <View>
         <View style={{ height: item.image_url ? 216 : 106, backgroundColor: palette.roseTint, marginHorizontal: 16, marginTop: 8, borderRadius: 22, overflow: 'hidden' }}>
@@ -1249,8 +1257,8 @@ const taggedPhotos = venuePhotos.filter(
         </View>
       </View>
 
-      <View style={{ paddingHorizontal: 16 }}>
-        <VenueCampaign key={`campaign-${item.id}`} venueId={item.id} ownerPreview={isOwner} />
+      <View style={{ paddingHorizontal: 16 }} onLayout={openCampaign ? revealCampaign : undefined}>
+        <VenueCampaign key={`campaign-${item.id}`} venueId={item.id} ownerPreview={isOwner} initiallyExpanded={openCampaign} />
         {isOwner && <MenuPhotoImport key={`menu-import-${item.id}`} venueId={item.id} canManage onImported={fetchMenuItems} />}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingBottom: 16 }}>

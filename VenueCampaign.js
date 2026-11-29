@@ -33,14 +33,14 @@ function istanbulDate() {
 }
 
 export default function VenueCampaign({
-  venueId, canManage, manageExisting = false, ownerPreview = false, venueName, onClose, onSaved, refreshVersion,
+  venueId, canManage, manageExisting = false, ownerPreview = false, initiallyExpanded = false, venueName, onClose, onSaved, refreshVersion,
 }) {
   const cardEditor = Boolean(onClose);
   const includeScheduled = ownerPreview || (canManage && (manageExisting || cardEditor));
   const [campaign, setCampaign] = useState(null);
   const [loadState, setLoadState] = useState('loading');
   const [retry, setRetry] = useState(0);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initiallyExpanded);
   const [editing, setEditing] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [title, setTitle] = useState('');

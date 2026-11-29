@@ -13,6 +13,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { getFreshLocation } from './deviceLocation';
+import DiscoverCampaigns from './DiscoverCampaigns';
 import DemoCafeButton from './DemoCafeButton';
 import VenueMap, { supportsVenueMap } from './VenueMap';
 import { supabase } from './supabase';
@@ -339,6 +340,7 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
           <Text style={localStyles.headerActionText}>Öneri</Text>
         </TouchableOpacity>}
       </View>
+      <DiscoverCampaigns navigation={navigation} />
       <View style={localStyles.searchSection}>
         <View style={localStyles.searchBar}>
           <Text style={localStyles.searchIcon}>⌕</Text>
