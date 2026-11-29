@@ -85,7 +85,8 @@ export default function DetailsScreen({ route, navigation, guest = false }) {
   };
   const publicDemo = route.params.publicDemo === true;
   const readOnly = guest || publicDemo;
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
+  const favoriteUserId = guest ? null : session?.user?.id;
   const isOwner = !readOnly && profile?.is_venue === true && profile.id === item.owner_id;
   const showNotice = (title, message) => {
     if (Platform.OS === 'web') window.alert(message);
@@ -112,7 +113,8 @@ export default function DetailsScreen({ route, navigation, guest = false }) {
 
   // --- Favoriler ---
   const [isFavorite, setIsFavorite] = useState(false);
-  const [favoriteId, setFavoriteId] = useState(null);
+  const [favoriteReady, setFavoriteReady] = useState(false);
+  const favoriteSaving = useRef(false);
   const [loadingFavorite, setLoadingFavorite] = useState(false);
 
   const [activeMainTab, setActiveMainTab] = useState(route.params.initialTab || 'menu');
@@ -201,10 +203,7 @@ export default function DetailsScreen({ route, navigation, guest = false }) {
 
       setCurrentUser({ id: authUser.id, username: profile?.username || 'Gezgin' });
 
-      // Kullanıcının bu mekanı daha önce favorileyip favorilemediğini kontrol et
-      // Kullanıcının bu mekanı daha önce favorileyip favorilemediğini kontrol et
-await fetchFavoriteStatus(authUser.id);
-await fetchCheckInStatus(authUser.id);
+      await fetchCheckInStatus(authUser.id);
 
 } catch (err) {
   console.log('Kullanıcı bilgisi alınamadı:', err);
@@ -213,84 +212,39 @@ await fetchCheckInStatus(authUser.id);
       
   
 
-  const fetchFavoriteStatus = async (userId) => {
-    try {
-      const { data, error } = await supabase
-        .from('favorites')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('venue_id', item.id)
-        .maybeSingle();
-
-      if (error) {
-        console.log('Favori kontrol hatası:', error);
-        return;
-      }
-
-      if (data) {
-        setIsFavorite(true);
-        setFavoriteId(data.id);
-      } else {
-        setIsFavorite(false);
-        setFavoriteId(null);
-      }
-    } catch (err) {
-      console.log('Favori kontrol hatası:', err);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setFavoriteReady(false);
+    if (favoriteUserId) {
+      const loadFavorite = async () => {
+        const { data, error } = await supabase.from('favorites').select('id')
+          .eq('user_id', favoriteUserId).eq('venue_id', item.id).maybeSingle();
+        if (!active) return;
+        setIsFavorite(!error && !!data);
+        setFavoriteReady(true);
+      };
+      void loadFavorite().catch(() => { if (active) setFavoriteReady(true); });
     }
-  };
+    return () => { active = false; };
+  }, [favoriteUserId, item.id]));
 
   const handleToggleFavorite = async () => {
-    if (!currentUser) {
-      alert('Favorilere eklemek için giriş yapmalısınız.');
-      return;
-    }
-
-    if (loadingFavorite) return;
-
+    if (!favoriteUserId || !favoriteReady || favoriteSaving.current) return;
+    favoriteSaving.current = true;
     setLoadingFavorite(true);
-
     try {
-      if (isFavorite) {
-        // Zaten favorideyse favorilerden çıkar
-        const { error } = await supabase
-          .from('favorites')
-          .delete()
-          .eq('id', favoriteId);
-
-        if (error) {
-          console.log('Favori silme hatası:', error);
-          alert('Favoriden çıkarılırken bir hata oluştu.');
-          return;
-        }
-
-        setIsFavorite(false);
-        setFavoriteId(null);
-      } else {
-        // Favoride değilse favorilere ekle
-        const { data, error } = await supabase
-          .from('favorites')
-          .insert([
-            {
-              user_id: currentUser.id,
-              venue_id: item.id,
-            },
-          ])
-          .select('id')
-          .single();
-
-        if (error) {
-          console.log('Favori ekleme hatası:', error);
-          alert('Favorilere eklenirken bir hata oluştu.');
-          return;
-        }
-
-        setIsFavorite(true);
-        setFavoriteId(data.id);
-      }
-    } catch (err) {
-      console.log('Favori işlem hatası:', err);
-      alert('Bir bağlantı sorunu oluştu.');
+      const favorites = supabase.from('favorites');
+      const { error } = isFavorite
+        ? await favorites.delete().eq('user_id', favoriteUserId).eq('venue_id', item.id)
+        : await favorites.upsert({ user_id: favoriteUserId, venue_id: item.id }, {
+          onConflict: 'user_id,venue_id', ignoreDuplicates: true,
+        });
+      if (error) throw error;
+      setIsFavorite(!isFavorite);
+    } catch {
+      showNotice('Favori güncellenemedi', 'Bağlantını kontrol edip tekrar dene.');
     } finally {
+      favoriteSaving.current = false;
       setLoadingFavorite(false);
     }
   };
@@ -1016,8 +970,10 @@ const taggedPhotos = venuePhotos.filter(
 
         {/* Favori butonu */}
         <TouchableOpacity
-          onPress={onRestrictedAction || handleToggleFavorite}
-          disabled={loadingFavorite}
+          accessibilityRole="button"
+          accessibilityLabel={isFavorite ? 'Favoriden çıkar' : 'Favorilere ekle'}
+          onPress={guest ? onRestrictedAction : handleToggleFavorite}
+          disabled={loadingFavorite || (!guest && !favoriteReady)}
           style={{
             position: 'absolute',
             top: 15,

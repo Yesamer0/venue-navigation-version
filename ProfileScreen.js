@@ -1,5 +1,6 @@
 import { palette } from './theme';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { 
   View, 
@@ -31,6 +32,8 @@ export default function ProfileScreen({ navigation }) {
   // --- Favori Mekanlar ---
   const [favoriteVenues, setFavoriteVenues] = useState([]);
   const [loadingFavorites, setLoadingFavorites] = useState(true);
+  const [favoritesError, setFavoritesError] = useState(false);
+  const [favoritesRetry, setFavoritesRetry] = useState(0);
   
   useEffect(() => {
   supabase.auth.getUser().then(({ data }) => {
@@ -44,44 +47,42 @@ export default function ProfileScreen({ navigation }) {
       getTravelerAvatar(data.user.id)
         .then(setAvatarUri).catch(() => {}).finally(() => setAvatarReady(true));
 
-      // Kullanıcının favori mekanlarını getir
-      fetchFavoriteVenues(data.user.id);
     }
   }).catch(err => console.log(err));
 }, []);
 
-const fetchFavoriteVenues = async (userId) => {
-  setLoadingFavorites(true);
-
-  try {
-    const { data, error } = await supabase
-      .from('favorites')
-      .select(`
-        id,
-        venue_id,
-        venues (*)
-      `)
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      console.log('Favoriler çekilemedi:', error);
-      return;
-    }
-
-    const venues = (data || [])
-      .map((favorite) => favorite.venues)
-      .filter(Boolean);
-
-    setFavoriteVenues(venues);
-
-  } catch (err) {
-    console.log('Favoriler yüklenirken hata:', err);
-  } finally {
-    setLoadingFavorites(false);
-  }
-};
-
+  useFocusEffect(useCallback(() => {
+    if (!profileUserId) return;
+    let active = true;
+    setLoadingFavorites(true);
+    setFavoritesError(false);
+    const loadFavorites = async () => {
+      try {
+        const { data, error } = await supabase.from('favorites')
+          .select('venue_id, venues(*)').eq('user_id', profileUserId)
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        const rows = data || [];
+        let demo = null;
+        if (rows.some(row => !row.venues)) {
+          const result = await supabase.rpc('get_public_demo_cafe');
+          if (result.error) throw result.error;
+          demo = result.data;
+        }
+        if (active) setFavoriteVenues(rows.flatMap(row => {
+          if (row.venues && !row.venues.closed_at) return [{ item: row.venues }];
+          if (demo && demo.id === row.venue_id) return [{ item: demo, publicDemo: true }];
+          return [];
+        }));
+      } catch {
+        if (active) setFavoritesError(true);
+      } finally {
+        if (active) setLoadingFavorites(false);
+      }
+    };
+    void loadFavorites();
+    return () => { active = false; };
+  }, [profileUserId, favoritesRetry]));
 
   const handleSignOut = async () => {
     try { await signOutVenue(); }
@@ -166,6 +167,10 @@ const fetchFavoriteVenues = async (userId) => {
       style={{ marginVertical: 15 }}
     />
 
+  ) : favoritesError ? (
+    <TouchableOpacity accessibilityRole="button" onPress={() => setFavoritesRetry(value => value + 1)}>
+      <Text style={styles.avatarAction}>Favoriler yüklenemedi. Tekrar dene.</Text>
+    </TouchableOpacity>
   ) : favoriteVenues.length === 0 ? (
 
     <Text style={styles.emptyFavoritesText}>
@@ -178,13 +183,13 @@ const fetchFavoriteVenues = async (userId) => {
       horizontal
       showsHorizontalScrollIndicator={false}
     >
-      {favoriteVenues.map((venue) => (
+      {favoriteVenues.map(({ item: venue, publicDemo }) => (
 
         <TouchableOpacity
           key={venue.id}
           style={styles.favoriteCard}
           onPress={() =>
-            navigation.navigate('Details', { item: venue })
+            navigation.navigate('Details', { item: venue, publicDemo })
           }
         >
 
