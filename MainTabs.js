@@ -3,6 +3,7 @@ import { Platform, SafeAreaView, Text } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useAuth } from './AuthProvider';
 import NotificationsScreen from './NotificationsScreen';
+import BusinessApplicationsScreen from './BusinessApplicationsScreen';
 import { nearbyNotificationType } from './nearbyNotificationStore';
 import useNearbyNotifications from './useNearbyNotifications';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -17,7 +18,7 @@ const Tab = createBottomTabNavigator();
 // Profil sekmesi, kullanıcının rolüne göre (mekan sahibi / normal kullanıcı)
 // otomatik olarak doğru ekranı gösterir (bkz. ProfileOrVenueScreen.js).
 export default function MainTabs({ navigation }) {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const userId = session?.user?.id;
   const nearby = useNearbyNotifications(userId);
 
@@ -81,6 +82,15 @@ export default function MainTabs({ navigation }) {
           ),
         }}
       />
+      {profile?.isApplicationsAdmin && <Tab.Screen name="ApplicationsTab"
+        component={BusinessApplicationsScreen}
+        options={{
+          tabBarLabel: 'Başvurular',
+          tabBarIcon: ({ color, size }) => (
+            <Text style={{ fontSize: size ? size - 4 : 20, color }}>📋</Text>
+          ),
+        }}
+      />}
     </Tab.Navigator>
   );
 }

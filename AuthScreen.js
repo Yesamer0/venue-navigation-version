@@ -34,7 +34,7 @@ export default function AuthScreen({ navigation }) {
     pending: 'Başvuru onay bekliyor. Takip kodunu sakla.',
     changes: 'Eksik bilgi var. İşletme başvuru formunda takip kodunu kullanarak yeniden gönder.',
     approved: 'Başvuru onaylandı. Hesap kurulum kodu için e-postanı kontrol et.',
-    rejected: 'Başvuru reddedildi.',
+    rejected: 'Başvuru reddedildi. Aynı e-posta ile yeniden başvurmak için takip kodu alanını boş bırak.',
   };
 
   const checkApplication = async () => {

@@ -9,7 +9,6 @@ import * as Notifications from 'expo-notifications';
 
 // Screens
 import AuthScreen from './AuthScreen';
-import BusinessApplicationsScreen from './BusinessApplicationsScreen';
 import PasswordRecoveryScreen from './PasswordRecoveryScreen';
 import PrivacyScreen from './PrivacyScreen';
 import MainTabs from './MainTabs';
@@ -43,7 +42,6 @@ function RootNavigator() {
     <TouchableOpacity onPress={retry}><Text style={{ color: '#9B1B4D', fontWeight: '700', paddingVertical: 18 }}>Tekrar dene</Text></TouchableOpacity>
     <TouchableOpacity onPress={() => signOutVenue().catch(failure => Alert.alert('Çıkış yapılamadı', failure.message))}><Text style={{ color: '#666', paddingVertical: 12 }}>Çıkış yap</Text></TouchableOpacity>
   </View>;
-  if (session && profile?.isApplicationsAdmin) return <BusinessApplicationsScreen />;
   return <NavigationContainer>
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {session && profile ? <Stack.Screen name="Main" component={MainTabs} navigationKey={session.user.id} /> : <>
