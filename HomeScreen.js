@@ -652,8 +652,12 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
 
 function VenueCard({ item, rating, userLocation, onPress }) {
   const [failedImages, setFailedImages] = useState([]);
-  const coverUrl = [item.image_url, ...(item.catalog_photos || []).map(photo => photo.image_url)]
-    .find(url => url && !failedImages.includes(url));
+  const photoUrls = [...new Set([item.image_url, ...(item.catalog_photos || []).map(photo => photo.image_url)])]
+    .filter(url => url && !failedImages.includes(url));
+  const [coverUrl, ...galleryUrls] = photoUrls;
+  const rememberFailedImage = url => {
+    setFailedImages(urls => urls.includes(url) ? urls : [...urls, url]);
+  };
   const distance = userLocation && item.latitude != null && item.longitude != null
     ? calculateDistance(userLocation.latitude, userLocation.longitude, Number(item.latitude), Number(item.longitude))
     : null;
@@ -664,8 +668,16 @@ function VenueCard({ item, rating, userLocation, onPress }) {
       {!!coverUrl && (
         <View style={localStyles.venueImage}>
           <Image source={{ uri: coverUrl }} style={StyleSheet.absoluteFillObject} resizeMode="cover"
-            onError={() => setFailedImages(urls => urls.includes(coverUrl) ? urls : [...urls, coverUrl])} />
+            onError={() => rememberFailedImage(coverUrl)} />
           {!!item.category && <Text style={localStyles.venueCategory}>{item.category}</Text>}
+        </View>
+      )}
+      {galleryUrls.length > 0 && (
+        <View style={localStyles.venueGallery}>
+          {galleryUrls.slice(0, 3).map(url => (
+            <Image key={url} source={{ uri: url }} style={localStyles.venuePreview}
+              resizeMode="cover" accessible={false} onError={() => rememberFailedImage(url)} />
+          ))}
         </View>
       )}
       <View style={localStyles.venueBody}>
@@ -960,6 +972,8 @@ const localStyles = StyleSheet.create({
     borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: palette.border,
   },
   venueImage: { width: '100%', height: 170, backgroundColor: palette.roseTint },
+  venueGallery: { flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingTop: 8 },
+  venuePreview: { width: '31%', aspectRatio: 1, borderRadius: 8, backgroundColor: palette.roseTint },
   venueCategory: {
     position: 'absolute', left: 12, top: 12, paddingHorizontal: 12, paddingVertical: 6,
     borderRadius: 12, backgroundColor: palette.surface, color: palette.ink, fontSize: 12, fontWeight: '700',
