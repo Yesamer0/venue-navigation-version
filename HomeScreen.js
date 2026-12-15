@@ -342,7 +342,6 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
         </TouchableOpacity>}
       </View>
       <DiscoverCampaigns navigation={navigation} />
-      <DiscoverVenuePhotos venues={filteredVenues} navigation={navigation} />
       <View style={localStyles.searchSection}>
         <View style={localStyles.searchBar}>
           <Text style={localStyles.searchIcon}>⌕</Text>
@@ -651,37 +650,10 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
   );
 }
 
-function DiscoverVenuePhotos({ venues, navigation }) {
-  const [failedImages, setFailedImages] = useState([]);
-  const entries = venues.flatMap(venue => {
-    const photo = (venue.catalog_photos || []).find(item => item.image_url && !failedImages.includes(item.image_url));
-    return photo ? [{ venue, url: photo.image_url }] : [];
-  });
-  if (!entries.length) return null;
-
-  return (
-    <View style={localStyles.discoverPhotos}>
-      <Text accessibilityRole="header" style={localStyles.venueTitle}>Mekân fotoğrafları</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={localStyles.discoverPhotoRow}>
-        {entries.map(({ venue, url }) => (
-          <TouchableOpacity key={venue.id} accessibilityRole="button" accessibilityLabel={`${venue.name} fotoğraflarını aç`}
-            style={localStyles.discoverPhotoCard}
-            onPress={() => navigation.navigate('Details', { item: venue, initialTab: 'accountphotos' })}>
-            <Image source={{ uri: url }} style={localStyles.discoverPhotoImage} resizeMode="cover"
-              onError={() => setFailedImages(current => current.includes(url) ? current : [...current, url])} />
-            <Text numberOfLines={2} style={localStyles.discoverPhotoName}>{venue.name}</Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
 function VenueCard({ item, rating, userLocation, onPress }) {
   const [failedImages, setFailedImages] = useState([]);
-  const photoUrls = [...new Set([item.image_url, ...(item.catalog_photos || []).map(photo => photo.image_url)])]
-    .filter(url => url && !failedImages.includes(url));
-  const [coverUrl, ...galleryUrls] = photoUrls;
+  const coverUrl = [item.image_url, ...(item.catalog_photos || []).map(photo => photo.image_url)]
+    .find(url => url && !failedImages.includes(url));
   const rememberFailedImage = url => {
     setFailedImages(urls => urls.includes(url) ? urls : [...urls, url]);
   };
@@ -694,17 +666,9 @@ function VenueCard({ item, rating, userLocation, onPress }) {
       style={[localStyles.venueCard, item.owner_id == null && { backgroundColor: '#FCE4EC' }]} onPress={onPress}>
       {!!coverUrl && (
         <View style={localStyles.venueImage}>
-          <Image source={{ uri: coverUrl }} style={StyleSheet.absoluteFillObject} resizeMode="cover"
+          <Image source={{ uri: coverUrl }} style={localStyles.venueCover} resizeMode="cover"
             onError={() => rememberFailedImage(coverUrl)} />
           {!!item.category && <Text style={localStyles.venueCategory}>{item.category}</Text>}
-        </View>
-      )}
-      {galleryUrls.length > 0 && (
-        <View style={localStyles.venueGallery}>
-          {galleryUrls.slice(0, 3).map(url => (
-            <Image key={url} source={{ uri: url }} style={localStyles.venuePreview}
-              resizeMode="cover" accessible={false} onError={() => rememberFailedImage(url)} />
-          ))}
         </View>
       )}
       <View style={localStyles.venueBody}>
@@ -999,13 +963,7 @@ const localStyles = StyleSheet.create({
     borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: palette.border,
   },
   venueImage: { width: '100%', height: 170, backgroundColor: palette.roseTint },
-  discoverPhotos: { marginHorizontal: 18, marginTop: 10, marginBottom: 12, gap: 8 },
-  discoverPhotoRow: { gap: 8 },
-  discoverPhotoCard: { width: 102 },
-  discoverPhotoImage: { width: '100%', aspectRatio: 1, borderRadius: 10, backgroundColor: palette.roseTint },
-  discoverPhotoName: { color: palette.ink, fontSize: 12, fontWeight: '600', marginTop: 4 },
-  venueGallery: { flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingTop: 8 },
-  venuePreview: { width: '31%', aspectRatio: 1, borderRadius: 8, backgroundColor: palette.roseTint },
+  venueCover: { width: '100%', height: '100%' },
   venueCategory: {
     position: 'absolute', left: 12, top: 12, paddingHorizontal: 12, paddingVertical: 6,
     borderRadius: 12, backgroundColor: palette.surface, color: palette.ink, fontSize: 12, fontWeight: '700',
