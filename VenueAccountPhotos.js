@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, Image, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, Platform, ScrollView } from 'react-native';
+import { View, Text, Image, TouchableOpacity, TextInput, ActivityIndicator, Alert, Linking, Modal, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import ProfileLink from './ProfileLink';
@@ -98,7 +98,9 @@ export default function VenueAccountPhotos({ venue, isOwner, legacyPhotos = [], 
       finally { lock.current = false; setBusy(false); }
     } },
   ]);
-  const all = [...photos.map(p => ({ ...p, image_url: supabase.storage.from('venue-account').getPublicUrl(p.storage_path).data.publicUrl })), ...legacyPhotos.map(p => ({ ...p, legacy: true }))].sort((a, b) => Number(!!b.pinned_at) - Number(!!a.pinned_at) || new Date(b.created_at || 0) - new Date(a.created_at || 0));
+  const uploads = [...photos.map(p => ({ ...p, image_url: supabase.storage.from('venue-account').getPublicUrl(p.storage_path).data.publicUrl })), ...legacyPhotos.map(p => ({ ...p, legacy: true }))].sort((a, b) => Number(!!b.pinned_at) - Number(!!a.pinned_at) || new Date(b.created_at || 0) - new Date(a.created_at || 0));
+  const catalogPhotos = (venue.catalog_photos || []).map(photo => ({ ...photo, id: photo.image_url, catalog: true }));
+  const all = [...uploads, ...catalogPhotos];
   const authorId = photo => photo?.user_id || (photo?.legacy ? venue.owner_id : null);
   const authorLabel = photo => photo?.username ? `@${photo.username.replace(/^@/, '')}` : 'Mekân sahibi';
   return <View style={{ paddingHorizontal: 20 }}>
@@ -114,31 +116,44 @@ export default function VenueAccountPhotos({ venue, isOwner, legacyPhotos = [], 
     </View>}
     {busy && <ActivityIndicator color="#DB7093" />}
     {!!error && <TouchableOpacity onPress={load}><Text>{error}</Text></TouchableOpacity>}
-    {!all.length && !error && <Text style={{ color: '#888', paddingVertical: 24 }}>Mekan henüz fotoğraf paylaşmadı.</Text>}
-    <View onLayout={event => setGalleryWidth(event.nativeEvent.layout.width)}>
-      {all.length > 1 && <Text style={{ color: '#777', marginBottom: 8 }}>Diğer fotoğraflar için yana kaydır →</Text>}
-      {galleryWidth > 0 && <ScrollView horizontal pagingEnabled directionalLockEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false}>
-      {all.map(photo => <View key={`${photo.legacy ? 'legacy' : 'new'}-${photo.id}`} style={{ width: galleryWidth, padding: 4, borderWidth: 2, borderColor: '#2563EB', borderRadius: 14 }}>
+    {!all.length && !error && <Text style={{ color: '#888', paddingVertical: 24 }}>Henüz mekân fotoğrafı yok.</Text>}
+    <View onLayout={event => setGalleryWidth(event.nativeEvent.layout.width)}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      {galleryWidth > 12 && all.map(photo => <View key={`${photo.catalog ? 'catalog' : photo.legacy ? 'legacy' : 'new'}-${photo.id}`}
+        style={{ width: Math.floor((galleryWidth - 12) / 3), overflow: 'hidden', borderWidth: 1, borderColor: '#2563EB', borderRadius: 8 }}>
         <TouchableOpacity accessibilityLabel={photo.caption || 'Mekan fotoğrafını aç'} onPress={() => setOpened(photo)}><Image source={{ uri: photo.image_url }} style={{ width: '100%', aspectRatio: 1 }} />
         </TouchableOpacity>
-        <ProfileLink userId={authorId(photo)} label={authorLabel(photo)} onOpen={onOpenProfile}
-          style={{ color: '#9B1B4D', fontSize: 12, fontWeight: '600', paddingVertical: 8 }} />
-        {isOwner && !photo.legacy && <TouchableOpacity disabled={busy} onPress={() => pin(photo)} style={{ paddingVertical: 8 }}><Text style={{ color: '#9B1B4D', fontSize: 12 }}>{photo.pinned_at ? '📌 Sabitlemeyi kaldır' : 'Sabitle'}</Text></TouchableOpacity>}
-        {!isOwner && photo.pinned_at && <Text style={{ color: '#9B1B4D', fontSize: 12 }}>📌 Sabit</Text>}
-        {isOwner && <TouchableOpacity disabled={busy} accessibilityLabel="Fotoğrafı sil" onPress={() => photo.legacy ? onDeleteLegacy(photo.id) : remove(photo)} style={{ position: 'absolute', right: 6, top: 6, backgroundColor: '#222', padding: 7, borderRadius: 16 }}><Text style={{ color: '#fff' }}>✕</Text></TouchableOpacity>}
+        {photo.pinned_at && <View pointerEvents="none" style={{ position: 'absolute', top: 4, right: 4 }}>
+          <Text accessibilityLabel="Sabitlenmiş fotoğraf">📌</Text>
+        </View>}
       </View>)}
-      </ScrollView>}
     </View>
     <Modal visible={!!opened} transparent animationType="fade" onRequestClose={() => setOpened(null)}>
       <View style={{ flex: 1, backgroundColor: '#111', justifyContent: 'center', padding: 20 }}>
         <TouchableOpacity accessibilityLabel="Fotoğrafı kapat" onPress={() => setOpened(null)}><Text style={{ color: '#fff', padding: 20 }}>Kapat ✕</Text></TouchableOpacity>
         {opened && <Image source={{ uri: opened.image_url }} style={{ width: '100%', height: '65%' }} resizeMode="contain" />}
-        {opened && <ProfileLink userId={authorId(opened)} label={authorLabel(opened)} onOpen={userId => {
+        {opened?.catalog ? <TouchableOpacity accessibilityRole="link" onPress={() => {
+          Linking.openURL(opened.source_url).catch(() => Alert.alert('Fotoğraf kaynağı açılamadı'));
+        }}><Text style={{ color: '#fff', fontWeight: '700', padding: 12 }}>Fotoğraf kaynağını aç ↗</Text></TouchableOpacity> :
+          opened && <ProfileLink userId={authorId(opened)} label={authorLabel(opened)} onOpen={userId => {
           setOpened(null);
           onOpenProfile(userId);
         }} style={{ color: '#fff', fontWeight: '700', padding: 12 }} />}
         <Text style={{ color: '#fff', padding: 12 }}>{opened?.caption}</Text>
-        {opened && <View style={{ backgroundColor: '#FFF8FB', paddingHorizontal: 12, borderRadius: 12 }}>
+        {opened && !opened.catalog && isOwner && <View style={{ flexDirection: 'row', gap: 16, padding: 12 }}>
+          {!opened.legacy && <TouchableOpacity disabled={busy} onPress={() => {
+            const photo = opened;
+            setOpened(null);
+            pin(photo);
+          }}><Text style={{ color: '#fff' }}>{opened.pinned_at ? 'Sabitlemeyi kaldır' : 'Sabitle'}</Text></TouchableOpacity>}
+          <TouchableOpacity disabled={busy} onPress={() => {
+            const photo = opened;
+            setOpened(null);
+            if (photo.legacy) onDeleteLegacy(photo.id);
+            else remove(photo);
+          }}><Text style={{ color: '#fff' }}>Fotoğrafı sil</Text></TouchableOpacity>
+        </View>}
+        {opened && !opened.catalog && <View style={{ backgroundColor: '#FFF8FB', paddingHorizontal: 12, borderRadius: 12 }}>
           <ContentActions kind={opened.legacy ? 'venue_photo' : 'account_photo'} contentId={opened.id}
             userId={authorId(opened)} onBlocked={() => {
               setOpened(null);
