@@ -81,7 +81,6 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
   const [mapLocationError, setMapLocationError] = useState('');
   const [mapSizeIndex, setMapSizeIndex] = useState(1);
   const [mapVisible, setMapVisible] = useState(false);
-  const [filtersVisible, setFiltersVisible] = useState(false);
 
 
   useFocusEffect(useCallback(() => {
@@ -408,11 +407,7 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
       <View style={localStyles.compactSection}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}
           contentContainerStyle={localStyles.compactRow}>
-          <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: filtersVisible }}
-            onPress={() => setFiltersVisible(value => !value)} style={localStyles.compactFilterToggle}>
-            <Text style={localStyles.headerActionText}>Filtreler {filtersVisible ? '−' : '+'}</Text>
-          </TouchableOpacity>
-          {filtersVisible && featureFilters.map(filter => (
+          {featureFilters.map(filter => (
             <TouchableOpacity key={filter.key} onPress={filter.onPress} accessibilityRole="button"
               accessibilityState={{ selected: filter.active }}
               style={[localStyles.filterButton, filter.active && localStyles.filterButtonActive]}>
@@ -421,10 +416,11 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
               </Text>
             </TouchableOpacity>
           ))}
-          {filtersVisible && <TouchableOpacity onPress={resetFilters} accessibilityRole="button"
-            style={localStyles.compactFilterToggle}>
+          {(selectedCategory !== 'Hepsi' || searchQuery.trim() || featureFilters.some(filter => filter.active)
+            || sortMode !== 'default') ? <TouchableOpacity onPress={resetFilters} accessibilityRole="button"
+            style={localStyles.clearFiltersButton}>
             <Text style={localStyles.resetText}>Temizle</Text>
-          </TouchableOpacity>}
+          </TouchableOpacity> : null}
           {sortOptions.map((option) => {
             const active = sortMode === option.key;
             const isLoading =
@@ -759,32 +755,32 @@ const localStyles = StyleSheet.create({
     fontWeight: '800',
     color: COLORS.pinkDark,
   },
-  compactSection: { marginTop: 8 },
-  compactRow: { paddingHorizontal: 18, alignItems: 'center', gap: 6, paddingVertical: 3 },
-  compactFilterToggle: {
-    minHeight: 35, paddingHorizontal: 10, justifyContent: 'center',
-    borderRadius: 10, backgroundColor: palette.blush,
+  compactSection: { marginTop: 4 },
+  compactRow: { paddingHorizontal: 18, alignItems: 'center', gap: 4, paddingVertical: 2 },
+  clearFiltersButton: {
+    minHeight: 30, paddingHorizontal: 7, justifyContent: 'center',
+    borderRadius: 9, backgroundColor: palette.blush,
   },
   categoryButton: {
     backgroundColor: COLORS.white,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: COLORS.pinkBorder,
-    paddingHorizontal: 10,
-    minHeight: 35,
+    paddingHorizontal: 7,
+    minHeight: 30,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
   },
   categoryButtonActive: {
     backgroundColor: COLORS.pink,
     borderColor: COLORS.pink,
   },
   categoryIcon: {
-    fontSize: 13,
+    fontSize: 12,
   },
   categoryText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
     color: COLORS.pinkDark,
   },
@@ -796,8 +792,8 @@ const localStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.pinkBorder,
     borderRadius: 15,
-    paddingHorizontal: 10,
-    minHeight: 35,
+    paddingHorizontal: 7,
+    minHeight: 30,
     justifyContent: 'center',
   },
   filterButtonActive: {
@@ -806,7 +802,7 @@ const localStyles = StyleSheet.create({
   },
   filterText: {
     color: COLORS.muted,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
   },
   filterTextActive: {
@@ -814,7 +810,7 @@ const localStyles = StyleSheet.create({
   },
   resetText: {
     color: COLORS.pink,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
   },
   sortButton: {
@@ -822,8 +818,8 @@ const localStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.pinkBorder,
     borderRadius: 15,
-    paddingHorizontal: 10,
-    minHeight: 35,
+    paddingHorizontal: 7,
+    minHeight: 30,
     justifyContent: 'center',
     flexDirection: 'row',
     alignItems: 'center',
@@ -834,7 +830,7 @@ const localStyles = StyleSheet.create({
   },
   sortText: {
     color: COLORS.muted,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
   },
   sortTextActive: {
@@ -936,7 +932,7 @@ const localStyles = StyleSheet.create({
     position: 'absolute', left: 12, top: 12, paddingHorizontal: 12, paddingVertical: 6,
     borderRadius: 12, backgroundColor: palette.surface, color: palette.ink, fontSize: 12, fontWeight: '700',
   },
-  categoryHeading: { marginHorizontal: 18, marginBottom: 3, fontSize: 14, fontWeight: '800', color: COLORS.pinkDark },
+  categoryHeading: { marginHorizontal: 18, marginBottom: 2, fontSize: 13, fontWeight: '800', color: COLORS.pinkDark },
   venueCategoryLabel: { color: palette.accent, fontSize: 12, fontWeight: '700' },
   venueBody: { padding: 15, gap: 5 },
   venueHeading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },

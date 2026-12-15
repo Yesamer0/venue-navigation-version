@@ -4,9 +4,9 @@ import { supabase } from './supabase';
 import { palette } from './theme';
 
 const examples = [
-  'Sakin ama renkli bir yere gitmek istiyorum.',
-  'Kötekli’de ders çalışabileceğim Wi-Fi olan bir kafe arıyorum.',
-  'Kahve içeceğim, bir kahveye en fazla 150 TL verebilirim.',
+  { label: 'Sakin ve renkli', prompt: 'Sakin ama renkli bir yere gitmek istiyorum.' },
+  { label: 'Ders çalışmak', prompt: 'Kötekli’de ders çalışabileceğim Wi-Fi olan bir kafe arıyorum.' },
+  { label: '150 TL’ye kahve', prompt: 'Kahve içeceğim, bir kahveye en fazla 150 TL verebilirim.' },
 ];
 
 export default function VenueRecommendationScreen({ navigation }) {
@@ -57,11 +57,14 @@ export default function VenueRecommendationScreen({ navigation }) {
     <Text accessibilityRole="header" style={styles.heading}>Nasıl bir yere gitmek istersin?</Text>
     <Text style={styles.description}>Ortamı, bütçeni ve varsa istediğin semti yaz. Venue, kayıtlı mekânlar arasından öneri bulsun.</Text>
     <TextInput accessibilityLabel="Mekân tercihin" value={preference} onChangeText={setPreference}
-      editable={!loading} maxLength={500} multiline placeholder={examples[0]} style={styles.input} />
-    {examples.map(text => <TouchableOpacity key={text} accessibilityRole="button" disabled={loading}
-      onPress={() => setPreference(text)}>
-      <Text style={styles.example}>{text}</Text>
-    </TouchableOpacity>)}
+      editable={!loading} maxLength={500} multiline placeholder={examples[0].prompt} style={styles.input} />
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.exampleRow}>
+      {examples.map(({ label, prompt }) => <TouchableOpacity key={label} accessibilityRole="button"
+        accessibilityLabel={prompt} disabled={loading} style={styles.exampleButton} onPress={() => setPreference(prompt)}>
+        <Text style={styles.example}>{label}</Text>
+      </TouchableOpacity>)}
+    </ScrollView>
     <TouchableOpacity accessibilityRole="button" disabled={loading || preference.trim().length < 5}
       onPress={recommend} style={[styles.button, (loading || preference.trim().length < 5) && styles.disabled]}>
       {loading ? <ActivityIndicator color="#fff" accessibilityLabel="Öneriler hazırlanıyor" />
@@ -88,7 +91,9 @@ const styles = StyleSheet.create({
   heading: { color: palette.ink, fontWeight: '800', fontSize: 25 },
   description: { color: palette.muted, lineHeight: 21 },
   input: { backgroundColor: palette.roseTint, borderRadius: 14, minHeight: 112, padding: 14, color: palette.ink, textAlignVertical: 'top' },
-  example: { color: palette.accentPressed, paddingVertical: 6 },
+  exampleRow: { alignItems: 'center', gap: 4 },
+  exampleButton: { minHeight: 30, paddingHorizontal: 8, borderRadius: 9, backgroundColor: palette.blush, justifyContent: 'center' },
+  example: { color: palette.accentPressed, fontSize: 11, fontWeight: '700' },
   button: { backgroundColor: palette.accentPressed, borderRadius: 24, alignItems: 'center', padding: 14 },
   buttonText: { color: '#fff', fontWeight: '700' },
   disabled: { opacity: 0.55 },
