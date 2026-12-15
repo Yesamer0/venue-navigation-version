@@ -367,13 +367,13 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
         </View>
       </View>
 
-      <View style={localStyles.section}>
-        <Text style={[localStyles.sectionTitle, localStyles.categoryHeading]}>Nereye gitsek?</Text>
+      <View style={localStyles.compactSection}>
+        <Text style={localStyles.categoryHeading}>Nereye gitsek?</Text>
 
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={localStyles.horizontalContent}
+          contentContainerStyle={localStyles.compactRow}
         >
           {CATEGORIES.map((category) => {
             const active = selectedCategory === category.name;
@@ -405,50 +405,26 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
         </ScrollView>
       </View>
 
-      <View style={localStyles.section}>
-        <View style={localStyles.sectionHeadingRow}>
+      <View style={localStyles.compactSection}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}
+          contentContainerStyle={localStyles.compactRow}>
           <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: filtersVisible }}
-            onPress={() => setFiltersVisible(value => !value)} style={localStyles.headerAction}>
+            onPress={() => setFiltersVisible(value => !value)} style={localStyles.compactFilterToggle}>
             <Text style={localStyles.headerActionText}>Filtreler {filtersVisible ? '−' : '+'}</Text>
           </TouchableOpacity>
-          {filtersVisible && <TouchableOpacity onPress={resetFilters} style={localStyles.headerAction}>
-            <Text style={localStyles.resetText}>Temizle</Text>
-          </TouchableOpacity>}
-        </View>
-
-        {filtersVisible && <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={localStyles.horizontalContent}
-        >
-          {featureFilters.map((filter) => (
-            <TouchableOpacity
-              key={filter.key}
-              onPress={filter.onPress}
-              style={[
-                localStyles.filterButton,
-                filter.active && localStyles.filterButtonActive,
-              ]}
-            >
-              <Text
-                style={[
-                  localStyles.filterText,
-                  filter.active && localStyles.filterTextActive,
-                ]}
-              >
+          {filtersVisible && featureFilters.map(filter => (
+            <TouchableOpacity key={filter.key} onPress={filter.onPress} accessibilityRole="button"
+              accessibilityState={{ selected: filter.active }}
+              style={[localStyles.filterButton, filter.active && localStyles.filterButtonActive]}>
+              <Text style={[localStyles.filterText, filter.active && localStyles.filterTextActive]}>
                 {filter.label}
               </Text>
             </TouchableOpacity>
           ))}
-        </ScrollView>}
-      </View>
-
-      <View style={localStyles.section}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={localStyles.horizontalContent}
-        >
+          {filtersVisible && <TouchableOpacity onPress={resetFilters} accessibilityRole="button"
+            style={localStyles.compactFilterToggle}>
+            <Text style={localStyles.resetText}>Temizle</Text>
+          </TouchableOpacity>}
           {sortOptions.map((option) => {
             const active = sortMode === option.key;
             const isLoading =
@@ -778,47 +754,37 @@ const localStyles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 14,
   },
-  section: {
-    marginTop: 17,
-  },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: COLORS.pinkDark,
   },
-  sectionHeadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    marginBottom: 10,
-  },
-  horizontalContent: {
-    paddingHorizontal: 18,
-    alignItems: 'center',
-    gap: 9,
-    paddingVertical: 3,
+  compactSection: { marginTop: 8 },
+  compactRow: { paddingHorizontal: 18, alignItems: 'center', gap: 6, paddingVertical: 3 },
+  compactFilterToggle: {
+    minHeight: 35, paddingHorizontal: 10, justifyContent: 'center',
+    borderRadius: 10, backgroundColor: palette.blush,
   },
   categoryButton: {
     backgroundColor: COLORS.white,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: COLORS.pinkBorder,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingHorizontal: 10,
+    minHeight: 35,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 4,
   },
   categoryButtonActive: {
     backgroundColor: COLORS.pink,
     borderColor: COLORS.pink,
   },
   categoryIcon: {
-    fontSize: 15,
+    fontSize: 13,
   },
   categoryText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     color: COLORS.pinkDark,
   },
@@ -830,8 +796,9 @@ const localStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.pinkBorder,
     borderRadius: 15,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: 10,
+    minHeight: 35,
+    justifyContent: 'center',
   },
   filterButtonActive: {
     backgroundColor: COLORS.pinkSoft,
@@ -855,8 +822,9 @@ const localStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.pinkBorder,
     borderRadius: 15,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: 10,
+    minHeight: 35,
+    justifyContent: 'center',
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -968,7 +936,7 @@ const localStyles = StyleSheet.create({
     position: 'absolute', left: 12, top: 12, paddingHorizontal: 12, paddingVertical: 6,
     borderRadius: 12, backgroundColor: palette.surface, color: palette.ink, fontSize: 12, fontWeight: '700',
   },
-  categoryHeading: { marginHorizontal: 18, marginBottom: 8 },
+  categoryHeading: { marginHorizontal: 18, marginBottom: 3, fontSize: 14, fontWeight: '800', color: COLORS.pinkDark },
   venueCategoryLabel: { color: palette.accent, fontSize: 12, fontWeight: '700' },
   venueBody: { padding: 15, gap: 5 },
   venueHeading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
