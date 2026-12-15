@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, Image, TouchableOpacity, TextInput, ActivityIndicator, Alert, Linking, Modal, Platform } from 'react-native';
+import { View, Text, Image, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import ProfileLink from './ProfileLink';
@@ -132,10 +132,7 @@ export default function VenueAccountPhotos({ venue, isOwner, legacyPhotos = [], 
       <View style={{ flex: 1, backgroundColor: '#111', justifyContent: 'center', padding: 20 }}>
         <TouchableOpacity accessibilityLabel="Fotoğrafı kapat" onPress={() => setOpened(null)}><Text style={{ color: '#fff', padding: 20 }}>Kapat ✕</Text></TouchableOpacity>
         {opened && <Image source={{ uri: opened.image_url }} style={{ width: '100%', height: '65%' }} resizeMode="contain" />}
-        {opened?.catalog ? <TouchableOpacity accessibilityRole="link" onPress={() => {
-          Linking.openURL(opened.source_url).catch(() => Alert.alert('Fotoğraf kaynağı açılamadı'));
-        }}><Text style={{ color: '#fff', fontWeight: '700', padding: 12 }}>Fotoğraf kaynağını aç ↗</Text></TouchableOpacity> :
-          opened && <ProfileLink userId={authorId(opened)} label={authorLabel(opened)} onOpen={userId => {
+        {opened && !opened.catalog && <ProfileLink userId={authorId(opened)} label={authorLabel(opened)} onOpen={userId => {
           setOpened(null);
           onOpenProfile(userId);
         }} style={{ color: '#fff', fontWeight: '700', padding: 12 }} />}
