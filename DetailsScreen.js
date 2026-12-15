@@ -1028,10 +1028,11 @@ const taggedPhotos = venuePhotos.filter(
       </View>
 
       {/* ===== BAŞLIK BÖLÜMÜ ===== */}
-      <View style={{ marginHorizontal: 16, marginTop: 12, marginBottom: 16, padding: 16, borderRadius: 20, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border }}>
+      <View style={{ marginHorizontal: 16, marginTop: 12, marginBottom: 16, padding: 16, borderRadius: 20, backgroundColor: item.owner_id == null ? '#FCE4EC' : palette.surface, borderWidth: 1, borderColor: palette.border }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={{ fontSize: 25, fontWeight: '800', color: palette.ink }}>{item.name}</Text>
+            {item.owner_id == null && <Text style={{ color: palette.accentPressed, marginTop: 4 }}>Venue’de işletme hesabı yok</Text>}
             {!!item.category && <Text style={{ color: palette.accent, fontWeight: '700', fontSize: 12, marginTop: 3 }}>{item.category}</Text>}
             {!!item.location && <Text style={{ color: '#666', fontSize: 13 }}>{item.location}</Text>}
             {!!item.description && <Text style={{ color: '#666', marginTop: 6 }}>{item.description}</Text>}
@@ -1080,7 +1081,8 @@ const taggedPhotos = venuePhotos.filter(
                 showNotice('Deneme Kafesi', 'Deneme kafesi için yol tarifi bulunmuyor.');
                 return;
               }
-              const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.name + ' ' + item.location)}`;
+              const query = [item.name, item.location].filter(Boolean).join(' ');
+              const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
               Linking.openURL(mapUrl);
             }}
           >

@@ -103,7 +103,8 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
 
       const { data, error } = await supabase
         .from('venues')
-        .select('*');
+        .select('*')
+        .order('catalog_order', { ascending: true, nullsFirst: false });
 
       if (error) throw error;
 
@@ -657,7 +658,8 @@ function VenueCard({ item, rating, userLocation, onPress }) {
     : null;
 
   return (
-    <TouchableOpacity accessibilityRole="button" style={localStyles.venueCard} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button"
+      style={[localStyles.venueCard, item.owner_id == null && { backgroundColor: '#FCE4EC' }]} onPress={onPress}>
       {hasPhoto && (
         <View style={localStyles.venueImage}>
           <Image source={{ uri: item.image_url }} style={StyleSheet.absoluteFillObject}
@@ -666,6 +668,7 @@ function VenueCard({ item, rating, userLocation, onPress }) {
         </View>
       )}
       <View style={localStyles.venueBody}>
+        {item.owner_id == null && <Text style={localStyles.venueCategoryLabel}>Venue’de işletme hesabı yok</Text>}
         {!hasPhoto && !!item.category && <Text style={localStyles.venueCategoryLabel}>{item.category}</Text>}
         <View style={localStyles.venueHeading}>
           <Text style={localStyles.venueTitle}>{item.name}</Text>
