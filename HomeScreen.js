@@ -651,8 +651,9 @@ export default function HomeScreen({ navigation, guest = false, onSignIn }) {
 }
 
 function VenueCard({ item, rating, userLocation, onPress }) {
-  const [failedImage, setFailedImage] = useState(null);
-  const hasPhoto = !!item.image_url && item.image_url !== failedImage;
+  const [failedImages, setFailedImages] = useState([]);
+  const coverUrl = [item.image_url, ...(item.catalog_photos || []).map(photo => photo.image_url)]
+    .find(url => url && !failedImages.includes(url));
   const distance = userLocation && item.latitude != null && item.longitude != null
     ? calculateDistance(userLocation.latitude, userLocation.longitude, Number(item.latitude), Number(item.longitude))
     : null;
@@ -660,16 +661,16 @@ function VenueCard({ item, rating, userLocation, onPress }) {
   return (
     <TouchableOpacity accessibilityRole="button"
       style={[localStyles.venueCard, item.owner_id == null && { backgroundColor: '#FCE4EC' }]} onPress={onPress}>
-      {hasPhoto && (
+      {!!coverUrl && (
         <View style={localStyles.venueImage}>
-          <Image source={{ uri: item.image_url }} style={StyleSheet.absoluteFillObject}
-            onError={() => setFailedImage(item.image_url)} />
+          <Image source={{ uri: coverUrl }} style={StyleSheet.absoluteFillObject} resizeMode="cover"
+            onError={() => setFailedImages(urls => urls.includes(coverUrl) ? urls : [...urls, coverUrl])} />
           {!!item.category && <Text style={localStyles.venueCategory}>{item.category}</Text>}
         </View>
       )}
       <View style={localStyles.venueBody}>
         {item.owner_id == null && <Text style={localStyles.venueCategoryLabel}>Venue’de işletme hesabı yok</Text>}
-        {!hasPhoto && !!item.category && <Text style={localStyles.venueCategoryLabel}>{item.category}</Text>}
+        {!coverUrl && !!item.category && <Text style={localStyles.venueCategoryLabel}>{item.category}</Text>}
         <View style={localStyles.venueHeading}>
           <Text style={localStyles.venueTitle}>{item.name}</Text>
           {rating != null && <Text style={localStyles.ratingText}>★ {rating.toFixed(1)}</Text>}
